@@ -20727,6 +20727,82 @@ ${candidateLine}`;
       theme(next);
       write2("theme", next);
     };
+    const FIELDS = [["bg", "Hintergrund"], ["header", "Kopfzeile"], ["panel", "Seitenfeld"], ["field", "Eingabefelder"], ["text", "Text"], ["muted", "Nebentext"], ["line", "Rahmen"], ["accent", "Akzent"], ["accent-ink", "Text auf Akzent"], ["light", "Helle Felder"], ["dark", "Dunkle Felder"], ["dot", "Zugpunkte"], ["last", "Letzter Zug"], ["check", "Schach"], ["arrow", "Pfeile"]];
+    const make = (list) => Object.fromEntries(FIELDS.map(([key], i) => [key, "#" + list.split(" ")[i]]));
+    const PRESETS = {
+      "Grau dunkel": make("1d1d1d 252525 2b2b2b 222222 efefef acacac 414141 bdbdbd 212121 dfdfdf 898989 222222 ffffff e60000 3d3d3d"),
+      "Grau hell": make("eeeeee fafafa fafafa ffffff 2d2d2d 636363 d7d7d7 5e5e5e ffffff e8e8e8 9a9a9a 222222 ffffff e60000 3d3d3d"),
+      "Holz": make("2b211b 34281f 3d2f24 2f241c f3e9dc bfae9b 5a4636 d9a566 2b1d0e f0d9b5 b58863 3b2a1a f6e05e e60000 7a3e12"),
+      "Ozean": make("0f1b26 152534 1b2e40 13222f e8f1f8 9db3c6 2e485f 6cb6ff 08131d dee3e6 6a8fab 10283d ffe066 ff3b30 ff9f1c")
+    };
+    const saved = await read2("settings");
+    const settings = { colors: { ...PRESETS[await read2("theme") === "light" ? "Grau hell" : "Grau dunkel"], ...saved?.colors }, themes: saved?.themes || {} };
+    const style = document.createElement("style");
+    style.textContent = `cg-board square.move-dest, cg-board square.premove-dest { background: radial-gradient(circle, var(--dot) 17%, transparent 19%) }
+cg-board square.last-move { background: color-mix(in srgb, var(--last) 40%, transparent) }
+cg-board square.check { background: radial-gradient(circle, var(--check) 40%, transparent 75%) }
+#board svg line, #board svg circle { stroke: var(--arrow) }
+#board svg marker path { fill: var(--arrow) }
+.color-row { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 }
+.color-row input { width: 64px; height: 34px; padding: 2px; margin: 0 }`;
+    document.head.append(style);
+    function applyColors() {
+      const root = document.documentElement;
+      for (const [key] of FIELDS) {
+        const value = settings.colors[key];
+        if (/^#[0-9a-f]{6}$/i.test(value)) root.style.setProperty("--" + key, value);
+      }
+      const n = parseInt(String(settings.colors.bg).slice(1), 16);
+      theme((n >> 16) + (n >> 8 & 255) + (n & 255) > 382 ? "light" : "dark");
+    }
+    const saveSettings = () => write2("settings", settings);
+    function openSettings(selected = "") {
+      const box = $("dialog-content");
+      box.replaceChildren();
+      const add = (tag, props = {}, parent = box) => parent.appendChild(Object.assign(document.createElement(tag), props));
+      add("h2", { textContent: "Einstellungen" });
+      const pick = add("select", {}, add("label", { textContent: "Theme" }));
+      pick.add(new Option("Eigene Farben", ""));
+      for (const name of Object.keys(PRESETS)) pick.add(new Option(name, "p:" + name));
+      for (const name of Object.keys(settings.themes)) pick.add(new Option("★ " + name, "t:" + name));
+      pick.value = selected;
+      pick.onchange = () => {
+        const name = pick.value.slice(2), colors = pick.value.startsWith("p:") ? PRESETS[name] : settings.themes[name];
+        if (!colors) return;
+        settings.colors = { ...settings.colors, ...colors };
+        applyColors();
+        saveSettings();
+        openSettings(pick.value);
+      };
+      for (const [key, label] of FIELDS) {
+        const row = add("label", { className: "color-row", textContent: label });
+        const input = add("input", { type: "color", value: settings.colors[key] }, row);
+        input.oninput = () => {
+          settings.colors[key] = input.value;
+          pick.value = "";
+          applyColors();
+          saveSettings();
+        };
+      }
+      const name = add("input", { placeholder: "Name für dein Theme", maxLength: 30 });
+      add("button", { type: "button", textContent: "Theme speichern", onclick: () => {
+        const n = name.value.trim();
+        if (!n) return name.focus();
+        settings.themes[n] = { ...settings.colors };
+        saveSettings();
+        openSettings("t:" + n);
+      } });
+      if (selected.startsWith("t:")) add("button", { type: "button", textContent: "Theme löschen", onclick: () => {
+        delete settings.themes[selected.slice(2)];
+        saveSettings();
+        openSettings();
+      } });
+      if (!$("dialog").open) $("dialog").showModal();
+    }
+    applyColors();
+    $("theme").textContent = "Einstellungen";
+    $("theme").title = "Einstellungen";
+    $("theme").onclick = () => openSettings();
     $("profile").onclick = () => {
       const box = $("dialog-content");
       box.replaceChildren();
