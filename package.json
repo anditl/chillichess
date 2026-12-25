@@ -1,0 +1,13 @@
+{
+  "name": "chillichess",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "node build.mjs"},
+  "dependencies": {
+    "@lichess-org/chessground": "10.5.0",
+    "chess.js": "1.4.0",
+    "trystero": "0.27.0",
+    "stockfish": "19.0.2"
+  },
+  "devDependencies": {"esbuild": "0.28.2"}
+}
