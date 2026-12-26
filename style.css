@@ -31,7 +31,8 @@
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif }
 header { background: var(--header); border-bottom: 1px solid var(--line) }
 .header-inner { max-width: 1160px; min-height: 68px; margin: auto; padding: 0 24px; display: flex; align-items: center; gap: 34px }
-.brand { color: var(--text); text-decoration: none; font-size: 24px; font-weight: 750; letter-spacing: -.9px; white-space: nowrap }
+.brand { color: var(--text); text-decoration: none; font-size: 24px; font-weight: 750; letter-spacing: -.9px; white-space: nowrap; display: flex; align-items: center; gap: 8px }
+.brand-logo { display: block; width: 32px; height: 32px; object-fit: contain }
 nav, .header-actions, .board-actions, .history-controls, .row { display: flex; align-items: center; gap: 8px }
 .header-actions { margin-left: auto }
 button, input, select, textarea { font: inherit; color: var(--text) }
