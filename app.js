@@ -19656,12 +19656,12 @@ ${candidateLine}`;
       if (config.turnServers.length) settings.turnConfig = config.turnServers;
       this.room = joinRoom2(settings, code);
       this.action = this.room.makeAction("game");
-      this.action.onMessage((data, ctx) => handlers.message(data, ctx.userId));
-      this.room.onUserJoin(({ userId }) => handlers.join(userId));
-      this.room.onUserLeave(({ userId }) => handlers.leave(userId));
+      this.action.onMessage((data, ctx) => handlers.message(data, ctx.peerId));
+      this.room.onPeerJoin(({ peerId }) => handlers.join(peerId));
+      this.room.onPeerLeave(({ peerId }) => handlers.leave(peerId));
       this.room.onError((err) => handlers.error(err.message || "Connection failed."));
       this.self = await this.room.getSelf();
-      return this.self.userId;
+      return this.self.peerId;
     }
     send(data, target) {
       return this.action?.send(data, target ? { target } : void 0).catch(() => {
@@ -20183,7 +20183,7 @@ ${candidateLine}`;
     function receive(data, peer) {
       if (!game?.code || !data || typeof data.type !== "string") return;
       if (data.type === "hello") {
-        if (game.host && data.host && peer !== online.self?.userId) {
+        if (game.host && data.host && peer !== online.self?.peerId) {
           game.collision = true;
           status("This code is already in use. Please create a new game.");
           return;

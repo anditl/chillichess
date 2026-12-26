@@ -203,7 +203,7 @@ function snapshot(target) {
 function receive(data, peer) {
   if (!game?.code || !data || typeof data.type !== 'string') return;
   if (data.type === 'hello') {
-    if (game.host && data.host && peer !== online.self?.userId) {
+    if (game.host && data.host && peer !== online.self?.peerId) {
       game.collision = true;
       status('This code is already in use. Please create a new game.');
       return;

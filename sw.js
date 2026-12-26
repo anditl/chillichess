@@ -1,4 +1,4 @@
-const CACHE = 'blundr-shell-v3';
+const CACHE = 'blundr-shell-v4';
 const CORE = [
   './assets/sounds/game_start.wav', './assets/sounds/game_end.wav', './assets/sounds/chess_move.wav',
   './', './index.html', './style.css', './app.js', './config.js',
