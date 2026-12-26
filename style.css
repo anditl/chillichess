@@ -76,12 +76,13 @@ button.primary { width: 100%; background: var(--accent); color: var(--accent-ink
 #join-form input { margin: 0; flex: 1; width: 0 }
 #join-form button { padding-inline: 10px }
 #invite { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px }
-#moves { max-height: 300px; overflow: auto; display: grid; grid-template-columns: 36px 1fr 1fr; margin: 12px 0; border-top: 1px solid var(--line) }
+#moves { max-height: 170px; overflow: auto; display: grid; grid-template-columns: 36px 1fr 1fr; margin: 12px 0; border-top: 1px solid var(--line) }
 #moves > * { padding: 6px; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left }
 .row { flex-wrap: wrap; margin: 10px 0 }
 #tools-panel { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px }
 #tools-panel button, #dialog-content button { margin: 3px }
-#eval-list { max-height: 300px; overflow: auto }
+#game-panel > button { width: 100%; margin-top: 6px }
+#eval-list { max-height: 180px; overflow: auto }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 20px; width: min(440px,95vw); box-shadow: var(--shadow) }
 dialog::backdrop { background: #00000088 }
 textarea { min-height: 90px }
@@ -95,6 +96,13 @@ cg-board square.current-premove { background: #00000055 }
 cg-board square.check { background: radial-gradient(circle, #ff0000 0%, #e60000 40%, #e6000000 75%) }
 #elo-result { font-size: 18px; font-weight: 750; text-align: center; border: 1px solid var(--line); border-radius: 6px; padding: 10px }
 noscript { display: block; text-align: center; padding: 12px }
+.license-page { display: block; width: min(760px, calc(100% - 32px)); max-width: 100%; margin: 24px auto }
+.license-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px; box-shadow: var(--shadow) }
+.license-card a { color: var(--text); overflow-wrap: anywhere }
+.license-card li { margin: 9px 0 }
+#install-app[hidden] { display: none !important }
+.site-footer { max-width: 1160px; margin: 0 auto 20px; padding: 0 24px; display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px }
+.site-footer a { color: inherit }
 @media (max-width: 940px) {
   main { grid-template-columns: minmax(0, 1fr) 310px; width: calc(100% - 32px); max-width: 100%; gap: 16px; margin: 16px auto }
   .header-inner { padding: 0 16px; gap: 16px }
@@ -105,9 +113,13 @@ noscript { display: block; text-align: center; padding: 12px }
   .brand { font-size: 20px; margin-right: auto }
   nav { order: 3; width: 100%; gap: 4px }
   nav button, .header-actions button { padding: 6px 9px; font-size: 13px }
-  .header-actions { margin-left: 0; gap: 2px }
+  .header-actions { margin-left: 0; gap: 2px; flex-wrap: wrap }
   main { grid-template-columns: minmax(0,1fr); width: calc(100% - 16px); gap: 12px; margin: 6px auto 16px }
   .player-bar { min-height: 34px }
+  #moves { max-height: 130px }
+  #eval-list { max-height: 150px }
+  .site-footer { padding: 0 10px; margin-bottom: 12px }
+  button, input, select { min-height: 44px }
   .clock { font-size: 17px; min-width: 68px }
   aside { border-radius: 8px }
 }

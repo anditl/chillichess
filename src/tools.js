@@ -31,7 +31,12 @@ export class Engine {
       await this.pending.catch(() => {});
     }
     let info = {};
-    this.pending = new Promise(resolve => {
+    this.pending = new Promise((resolve, reject) => {
+      this.worker.onerror = () => {
+        this.pending = null;
+        this.stop();
+        reject(new Error('Stockfish could not be loaded. Check the files in the assets folder.'));
+      };
       this.receive = line => {
         const score = line.match(/score (cp|mate) (-?\d+)/);
         const pv = line.match(/\bpv (.+)/);
@@ -51,13 +56,13 @@ export class Engine {
 export function classify(before, after, sacrifice=false) {
   const probability = cp => 1 / (1 + Math.exp(-0.003682 * cp));
   const loss = Math.max(0, probability(before) - probability(after));
-  if (sacrifice && loss < .015 && probability(before) < .85) return 'Brillant';
-  if (loss < .01) return 'Bester';
-  if (loss < .025) return 'Großartig';
-  if (loss < .05) return 'Gut';
-  if (loss < .10) return 'Ungenauigkeit';
-  if (loss < .20) return 'Fehler';
-  return 'Patzer';
+  if (sacrifice && loss < .015 && probability(before) < .85) return 'Brilliant';
+  if (loss < .01) return 'Best';
+  if (loss < .025) return 'Great';
+  if (loss < .05) return 'Good';
+  if (loss < .10) return 'Inaccuracy';
+  if (loss < .20) return 'Mistake';
+  return 'Blunder';
 }
 export function isSacrifice(Chess, move) {
   const values = {p:1,n:3,b:3,r:5,q:9,k:0};
@@ -93,6 +98,6 @@ export async function loadPuzzles() {
     return globalThis.chilliPuzzles;
   }
   const r = await fetch('./puzzles.json');
-  if (!r.ok) throw new Error('Aufgaben konnten nicht geladen werden.');
+  if (!r.ok) throw new Error('Could not load puzzles.');
   return r.json();
 }

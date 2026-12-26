@@ -21,7 +21,7 @@ await writeFile(join(assets,'stockfish-inline.js'),'globalThis.chilliEngineData=
 const puzzles = JSON.parse(await readFile(join(root,'puzzles.json'),'utf8'));
 await writeFile(join(assets,'puzzles-inline.js'),'globalThis.chilliPuzzles='+JSON.stringify(puzzles)+';');
 await mkdir(join(root,'licenses'),{recursive:true});
-for (const [pkg,name] of [['@lichess-org/chessground','chessground'],['chess.js','chess-js'],['trystero','trystero'],['stockfish','stockfish'],['@trystero-p2p/nostr','trystero-nostr'],['@trystero-p2p/core','trystero-core'],['@noble/secp256k1','noble-secp256k1']]) {
+for (const [pkg,name] of [['@lichess-org/chessground','chessground'],['chess.js','chess-js'],['trystero','trystero'],['stockfish','stockfish'],['@trystero-p2p/nostr','trystero-nostr'],['@trystero-p2p/core','trystero-core'],['@noble/secp256k1','noble-secp256k1'],['esbuild','esbuild']]) {
   const dir = join(modules,pkg);
   const license = (await readdir(dir)).find(f => /^(?:licen[cs]e|copying)(?:\.|$)/i.test(f));
   if (license) await copyFile(join(dir,license),join(root,'licenses',name+'.txt'));

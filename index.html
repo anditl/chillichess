@@ -1,77 +1,84 @@
 <!doctype html>
-<html lang="de" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#222222">
-  <title>ChilliChess</title>
-  <link rel="icon" href="data:,">
+  <meta name="apple-mobile-web-app-title" content="Blundr">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/blundr-192.png">
+  <link rel="apple-touch-icon" href="./icons/blundr-apple.png">
+  <title>Blundr</title>
   <link rel="stylesheet" href="assets/chessground.base.css">
   <link rel="stylesheet" href="assets/chessground.cburnett.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="config.js"></script>
-  <script defer src="app.js" onerror="document.getElementById('status').textContent='app.js fehlt. Bitte die gesamte ZIP-Datei entpacken.'"></script>
+  <script defer src="app.js" onerror="document.getElementById('status').textContent='app.js is missing. Please extract the entire ZIP archive.'"></script>
+  <script defer src="pwa.js"></script>
 </head>
 <body>
   <header>
     <div class="header-inner">
-      <a class="brand" href="#" aria-label="ChilliChess Start">ChilliChess</a>
-      <nav aria-label="Hauptnavigation">
-        <button id="play-nav" data-nav="play" class="selected">Spielen</button>
-        <button id="puzzle" data-nav="puzzle">Taktik</button>
-        <button id="analysis" data-nav="analysis">Analyse</button>
+      <a class="brand" href="./index.html" aria-label="Blundr home">Blundr</a>
+      <nav aria-label="Main navigation">
+        <button id="play-nav" data-nav="play" class="selected">Play</button>
+        <button id="puzzle" data-nav="puzzle">Puzzles</button>
+        <button id="analysis" data-nav="analysis">Analysis</button>
       </nav>
       <div class="header-actions">
-        <button id="theme" title="Farbschema wechseln">Hell / Dunkel</button>
-        <button id="profile">Profil</button>
+        <button id="install-app" type="button" hidden>Install app</button>
+        <button id="theme" title="Board appearance settings">Settings</button>
+        <button id="profile">Profile</button>
       </div>
     </div>
   </header>
   <main>
-    <section class="board-area" aria-label="Schachpartie">
-      <div class="player-bar"><span class="side-mark black"></span><span id="top-name">Schwarz</span><strong class="clock" id="top-clock">10:00</strong></div>
-      <div id="board" aria-label="Schachbrett"><div class="board-preview cg-wrap" aria-hidden="true"><span class="preview-square light"><piece class="black rook"></piece></span><span class="preview-square shade"><piece class="black knight"></piece></span><span class="preview-square light"><piece class="black bishop"></piece></span><span class="preview-square shade"><piece class="black queen"></piece></span><span class="preview-square light"><piece class="black king"></piece></span><span class="preview-square shade"><piece class="black bishop"></piece></span><span class="preview-square light"><piece class="black knight"></piece></span><span class="preview-square shade"><piece class="black rook"></piece></span><span class="preview-square shade"><piece class="black pawn"></piece></span><span class="preview-square light"><piece class="black pawn"></piece></span><span class="preview-square shade"><piece class="black pawn"></piece></span><span class="preview-square light"><piece class="black pawn"></piece></span><span class="preview-square shade"><piece class="black pawn"></piece></span><span class="preview-square light"><piece class="black pawn"></piece></span><span class="preview-square shade"><piece class="black pawn"></piece></span><span class="preview-square light"><piece class="black pawn"></piece></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square light"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white pawn"></piece></span><span class="preview-square light"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white pawn"></piece></span><span class="preview-square light"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white pawn"></piece></span><span class="preview-square light"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white rook"></piece></span><span class="preview-square light"><piece class="white knight"></piece></span><span class="preview-square shade"><piece class="white bishop"></piece></span><span class="preview-square light"><piece class="white queen"></piece></span><span class="preview-square shade"><piece class="white king"></piece></span><span class="preview-square light"><piece class="white bishop"></piece></span><span class="preview-square shade"><piece class="white knight"></piece></span><span class="preview-square light"><piece class="white rook"></piece></span></div></div>
-      <div class="player-bar"><span class="side-mark white"></span><span id="bottom-name">Weiß</span><strong class="clock" id="bottom-clock">10:00</strong></div>
+    <section class="board-prep" aria-label="Chess game">
+      <div class="player-bar"><span class="side-mark black"></span><span id="top-name">Black</span><strong class="clock" id="top-clock">10:00</strong></div>
+      <div id="board" aria-label="Chess board"><div class="board-preview cg-wrap" aria-hidden="true"><span class="preview-square light"><piece class="black rook"></piece></span><span class="preview-square shade"><piece class="black knight"></piece></span><span class="preview-square light"><piece class="black bishop"></piece></span><span class="preview-square shade"><piece class="black queen"></piece></span><span class="preview-square light"><piece class="black king"></piece></span><span class="preview-square shade"><piece class="black bishop"></piece></span><span class="preview-square light"><piece class="black knight"></piece></span><span class="preview-square shade"><piece class="black rook"></piece></span><span class="preview-square shade"><piece class="black pawn"></piece></span><span class="preview-square light"><piece class="black pawn"></piece></span><span class="preview-square shade"><piece class="black pawn"></piece></span><span class="preview-square light"><piece class="black pawn"></piece></span><span class="preview-square shade"><piece class="black pawn"></piece></span><span class="preview-square light"><piece class="black pawn"></piece></span><span class="preview-square shade"><piece class="black pawn"></piece></span><span class="preview-square light"><piece class="black pawn"></piece></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square shade"></span><span class="preview-square light"></span><span class="preview-square light"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white pawn"></piece></span><span class="preview-square light"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white pawn"></piece></span><span class="preview-square light"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white pawn"></piece></span><span class="preview-square light"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white pawn"></piece></span><span class="preview-square shade"><piece class="white rook"></piece></span><span class="preview-square light"><piece class="white knight"></piece></span><span class="preview-square shade"><piece class="white bishop"></piece></span><span class="preview-square light"><piece class="white queen"></piece></span><span class="preview-square shade"><piece class="white king"></piece></span><span class="preview-square light"><piece class="white bishop"></piece></span><span class="preview-square shade"><piece class="white knight"></piece></span><span class="preview-square light"><piece class="white rook"></piece></span></div></div>
+      <div class="player-bar"><span class="side-mark white"></span><span id="bottom-name">White</span><strong class="clock" id="bottom-clock">10:00</strong></div>
       <div class="board-actions">
-        <button id="flip">Brett drehen</button>
-        <div class="history-controls"><button id="back" aria-label="Vorheriger Zug">‹</button><button id="forward" aria-label="Nächster Zug">›</button></div>
+        <button id="flip">Flip board</button>
+        <div class="history-controls"><button id="back" aria-label="Previous move">‹</button><button id="forward" aria-label="Nächster Zug">›</button></div>
       </div>
     </section>
     <aside>
-      <div class="panel-heading"><span class="status-dot"></span><div id="status" role="status">Wird geladen …</div></div>
+      <div class="panel-heading" hidden><span class="status-dot"></span><div id="status" role="status">Wird gelpden …</div></div>
       <section id="home">
-        <h1>Neue Partie</h1>
-        <div class="mode-tabs" role="tablist" aria-label="Spielart">
+        <h1>New game</h1>
+        <div class="mode-tabs" role="tablist" aria-label="Game mode">
           <button id="online-tab" role="tab" aria-selected="true" class="selected">Online</button>
           <button id="computer-tab" role="tab" aria-selected="false">Computer</button>
         </div>
-        <label>Dein Name<input id="display-name" maxlength="30" autocomplete="nickname" value="Spieler"></label>
-        <label>Zeitkontrolle<select id="time"><option>1+0</option><option>2+1</option><option>3+0</option><option>3+2</option><option>5+0</option><option>5+3</option><option selected>10+0</option><option>10+5</option><option>15+10</option><option>30+0</option></select></label>
-        <div id="custom" hidden><label>Minuten<input id="minutes" type="number" min="1" max="180" value="10"></label><label>Bonus in Sekunden<input id="increment" type="number" min="0" max="180" value="0"></label></div>
-        <label>Farbe<select id="color"><option value="random">Zufällig</option><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>
+        <label>Your name<input id="display-name" maxlength="30" autocomplete="nickname" value="Player"></label>
+        <label>Time control<select id="time"><option>1+0</option><option>2+1</option><option>3+0</option><option>3+2</option><option>5+0</option><option>5+3</option><option selected>10+0</option><option>10+5</option><option>15+10</option><option>30+0</option></select></label>
+        <div id="custom" hidden><label>Minutes<input id="minutes" type="number" min="1" max="180" value="10"></label><label>Increment (seconds)<input id="increment" type="number" min="0" max="180" value="0"></label></div>
+        <label>Color<select id="color"><option value="random">Random</option><option value="w">White</option><option value="b">Black</option></select></label>
         <div id="online-options">
-          <button class="primary" id="create">Partie erstellen</button>
-          <div class="divider"><span>oder beitreten</span></div>
-          <form id="join-form"><input id="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4-stelliger Code" required><button>Beitreten</button></form>
+          <button class="primary" id="create">Create game</button>
+          <div class="divider"><span>or join</span></div>
+          <form id="join-form"><input id="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4-digit code" required><button>Join</button></form>
         </div>
         <div id="computer-options" hidden>
-          <label>Computerstufe<select id="level"><option value="1">Leicht</option><option value="5">Mittel</option><option value="10">Schwer</option></select></label>
-          <button class="primary" id="computer">Gegen Computer spielen</button>
+          <label>Computer level<select id="level"><option value="1">Easy</option><option value="5">Medium</option><option value="10">Hard</option></select></label>
+          <button class="primary" id="computer">Play the computer</button>
         </div>
       </section>
       <section id="game-panel" hidden>
-        <h1>Partie</h1>
-        <div id="invite" hidden><strong id="room-code"></strong><button id="copy">Link kopieren</button></div>
+        <h1>Game</h1>
+        <div id="invite" hidden><strong id="room-code"></strong><button id="copy">Copy link</button></div>
         <p id="elo-result" role="status" hidden></p>
-        <div id="moves" aria-label="Zugliste"></div>
-        <div class="row"><button id="draw">Remis</button><button id="resign">Aufgeben</button><button id="rematch">Revanche</button></div>
-        <button id="review">Partie analysieren</button>
-        <button id="leave">Zur Startseite</button>
+        <div id="moves" aria-label="Move list"></div>
+        <div class="row"><button id="draw">Draw</button><button id="resign">Resign</button><button id="rematch">Rematch</button></div>
+        <button id="review">Analyze game</button>
+        <button id="download-pgn" hidden>Download PGN</button>
+        <button id="leave">Home</button>
       </section>
       <section id="tools-panel" hidden></section>
     </aside>
   </main>
-  <noscript>Bitte JavaScript aktivieren, um ChilliChess zu spielen.</noscript>
-  <dialog id="dialog"><form method="dialog"><div id="dialog-content"></div><button>Schließen</button></form></dialog>
+  <footer class="site-footer"><span>Blundr</span><a href="./licenses.html">Licenses and credits</a></footer>
+  <noscript>Enable JavaScript to play Blundr.</noscript>
+  <dialog id="dialog"><form method="dialog"><div id="dialog-content"></div><button>Close</button></form></dialog>
 </body>
 </html>

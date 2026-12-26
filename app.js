@@ -19659,7 +19659,7 @@ ${candidateLine}`;
       this.action.onMessage((data, ctx) => handlers.message(data, ctx.userId));
       this.room.onUserJoin(({ userId }) => handlers.join(userId));
       this.room.onUserLeave(({ userId }) => handlers.leave(userId));
-      this.room.onError((err) => handlers.error(err.message || "Verbindung fehlgeschlagen."));
+      this.room.onError((err) => handlers.error(err.message || "Connection failed."));
       this.self = await this.room.getSelf();
       return this.self.userId;
     }
@@ -19729,7 +19729,7 @@ ${candidateLine}`;
     let p = await read2("profile");
     if (!p) {
       const id = globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
-      p = { id, name: "Spieler", ratings: {}, history: [], tactics: 1200 };
+      p = { id, name: "Player", ratings: {}, history: [], tactics: 1200 };
       await write2("profile", p);
     }
     return p;
@@ -19803,13 +19803,13 @@ ${candidateLine}`;
   function classify(before, after, sacrifice = false) {
     const probability = (cp) => 1 / (1 + Math.exp(-3682e-6 * cp));
     const loss = Math.max(0, probability(before) - probability(after));
-    if (sacrifice && loss < 0.015 && probability(before) < 0.85) return "Brillant";
-    if (loss < 0.01) return "Bester";
-    if (loss < 0.025) return "Gro\xDFartig";
-    if (loss < 0.05) return "Gut";
-    if (loss < 0.1) return "Ungenauigkeit";
-    if (loss < 0.2) return "Fehler";
-    return "Patzer";
+    if (sacrifice && loss < 0.015 && probability(before) < 0.85) return "Brilliant";
+    if (loss < 0.01) return "Best";
+    if (loss < 0.025) return "Great";
+    if (loss < 0.05) return "Good";
+    if (loss < 0.1) return "Inaccuracy";
+    if (loss < 0.2) return "Mistake";
+    return "Blunder";
   }
   function isSacrifice(Chess2, move3) {
     const values2 = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -19843,7 +19843,7 @@ ${candidateLine}`;
       return globalThis.chilliPuzzles;
     }
     const r = await fetch("./puzzles.json");
-    if (!r.ok) throw new Error("Aufgaben konnten nicht geladen werden.");
+    if (!r.ok) throw new Error("Puzzles could not be loaded.");
     return r.json();
   }
 
@@ -19856,7 +19856,7 @@ ${candidateLine}`;
     const controls = ["1+0", "2+1", "3+0", "3+2", "5+0", "5+3", "10+0", "10+5", "15+10", "30+0"];
     $("time").replaceChildren();
     for (const t of controls) $("time").add(new Option(t, t));
-    $("time").add(new Option("Eigene Zeitkontrolle", "custom"));
+    $("time").add(new Option("Custom time control", "custom"));
     $("time").value = "10+0";
     $("time").onchange = () => $("custom").hidden = $("time").value !== "custom";
     const board = new Board($("board"), (from, to) => handleMove(from, to));
@@ -19864,7 +19864,7 @@ ${candidateLine}`;
     $("copy").textContent = location.protocol === "file:" ? "Code kopieren" : "Link kopieren";
     $("display-name").value = user.name;
     $("display-name").onchange = async () => {
-      user.name = $("display-name").value.trim().slice(0, 30) || "Spieler";
+      user.name = $("display-name").value.trim().slice(0, 30) || "Player";
       $("display-name").value = user.name;
       await write2("profile", user);
     };
@@ -19874,6 +19874,7 @@ ${candidateLine}`;
     function panel(active) {
       $("home").hidden = active;
       $("game-panel").hidden = !active;
+      document.querySelector(".panel-heading").hidden = !active;
       $("tools-panel").hidden = true;
       $("invite").hidden = !game?.code;
       $("draw").hidden = $("resign").hidden = $("rematch").hidden = mode === "spectator" || mode === "analysis" || mode === "puzzle";
@@ -19884,7 +19885,7 @@ ${candidateLine}`;
       return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
     }
     function playerLabel(color) {
-      const name = color === "w" ? "Weiß" : "Schwarz";
+      const name = color === "w" ? "White" : "Black";
       if (mode === "computer") return { text: color === game.side ? user.name + " (" + rating(category(game.base)).elo + ")" : "Computer · " + $("level").selectedOptions[0].text };
       if (mode !== "online" && mode !== "spectator") return { text: name };
       const hostColor = game.host ? game.side : game.hostColor;
@@ -19904,11 +19905,11 @@ ${candidateLine}`;
         const box = $("dialog-content");
         box.replaceChildren();
         const h = document.createElement("h2");
-        h.textContent = "Profil · " + String(p.who).slice(0, 30);
+        h.textContent = "Profile · " + String(p.who).slice(0, 30);
         box.append(h);
-        for (const c of ["Bullet", "Blitz", "Rapid", "Klassisch"]) {
+        for (const c of ["Bullet", "Blitz", "Rapid", "Classical"]) {
           const line = document.createElement("p"), r = p.ratings?.[c];
-          line.textContent = c + ": " + (Number(r?.elo) || 1200) + " · " + (Number(r?.games) || 0) + " Partien";
+          line.textContent = c + ": " + (Number(r?.elo) || 1200) + " · " + (Number(r?.games) || 0) + " games";
           box.append(line);
         }
         $("dialog").showModal();
@@ -19918,11 +19919,11 @@ ${candidateLine}`;
       const d = game && !game.live && game.ratingChange;
       $("elo-result").hidden = !d && !(mode === "computer" && game && !game.live);
       if (d) $("elo-result").textContent = "Elo " + d.cat + ": " + d.before + " → " + d.after + " (" + (d.after >= d.before ? "+" : "−") + Math.abs(d.after - d.before) + ")";
-      else $("elo-result").textContent = "Computerpartie – ohne Elo-Wertung";
+      else $("elo-result").textContent = "Computer game — unrated";
     }
     function clocks() {
       if (!game) {
-        for (const [id, text] of [["top-name", "Schwarz"], ["bottom-name", "Weiß"]]) {
+        for (const [id, text] of [["top-name", "Black"], ["bottom-name", "White"]]) {
           $(id).textContent = text;
           $(id).onclick = null;
           $(id).style.cssText = "";
@@ -19955,6 +19956,7 @@ ${candidateLine}`;
       }
       board.sync();
       $("review").hidden = !game || game.live || mode === "spectator" || mode === "puzzle" || mode === "analysis";
+      $("download-pgn").hidden = !game || game.live || mode === "spectator" || mode === "puzzle" || mode === "analysis";
       $("rematch").hidden = !game || game.live || mode === "spectator" || mode === "puzzle" || mode === "analysis";
       $("draw").hidden = $("resign").hidden = !game?.live || mode === "spectator" || mode === "puzzle" || mode === "analysis";
       $("moves").replaceChildren();
@@ -19997,7 +19999,7 @@ ${candidateLine}`;
       return { base: Math.max(1, Math.min(180, m)) * 6e4, inc: Math.max(0, Math.min(180, i)) * 1e3 };
     }
     function category(base) {
-      return base < 18e4 ? "Bullet" : base < 6e5 ? "Blitz" : base < 18e5 ? "Rapid" : "Klassisch";
+      return base < 18e4 ? "Bullet" : base < 6e5 ? "Blitz" : base < 18e5 ? "Rapid" : "Classical";
     }
     function rating(cat) {
       return user.ratings[cat] || { elo: 1200, games: 0 };
@@ -20014,13 +20016,16 @@ ${candidateLine}`;
       started = performance.now();
       board.chess.reset();
       panel(true);
-      render4();
+      render4(); sound('start');
     }
-    const sounds = { move: "data:audio/mpeg;base64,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",castle: "data:audio/mpeg;base64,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4PODAxYoY9QMtKuZib5kyF6T+dQqUuny48z8Z4mh/zSPM1dT4TfYSV4ceh/w0j5J+3++ln7mhIoEpJxMCRclVd61GkW4lIR0Q04VMzkpFtDUhJkNLP/7lERTjMIcEEMRmEhwRcIYY2cMRgbEKQ5mPSGRFYhfyZwM4BXenW7/kv1uSJg7UHfPSx7+e/z37ZZ//WEADQ0KAmYWjgZrx00HG4a4AMmECMeD/Y1kLpSKXM+MsgMlFVkoaghSyHhgI5Z5HDvU+Cq6g7nYlBV//ErhL/5V3/r/1akIAAKAo9IgpPJbqCKjT5BwjGgLFGTDpS8iEtMBdbOHgguDBGKBcMhYKgKCwHjA2MDYwD4yHi5AjUXUBgwQdHSy2WWWAwYKwyNNVX1V02/6qqqq4apKr+2///6aplitvqqG4AAHhafhxmKS4SUWYSERUexMxbCTlaZSGqYRDI0dKF1F1IH+DVU0000VX+qn/+hMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7lGR/D/MCISIrCRwyL8HE9S3pDEAAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==",end: "data:audio/mpeg;base64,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" };
-    function sound(name) {
-      const audio = new Audio(sounds[name]);
-      audio.play().catch(() => {
-      });
+    function sound(kind) {
+      try {
+        const name = kind === 'start' ? 'game_start' : kind === 'end' ? 'game_end' : 'chess_move';
+        const clips = sound.clips ||= {};
+        const clip = clips[name] ||= new Audio('assets/sounds/' + name + '.wav');
+        clip.currentTime = 0;
+        clip.play().catch(() => {});
+      } catch {}
     }
     function commit(move3, remote = false, remoteClock = null) {
       const side = move3.color;
@@ -20031,13 +20036,13 @@ ${candidateLine}`;
       game.moves.push({ from: move3.from, to: move3.to, promotion: move3.promotion || "q" });
       started = performance.now();
       viewing = null;
-      sound(move3.san.startsWith("O-O") ? "castle" : "move");
+      sound(move3.captured ? "capture" : move3.san.startsWith("O-O") ? "castle" : "move");
       if (!remote && game.code) online.send({ type: "move", move: game.moves.at(-1), ply: game.moves.length, clocks: game.clocks });
       save();
       render4();
       if (remote && game.live && viewing === null) board.ground.playPremove();
       if (board.chess.isGameOver()) {
-        finish(board.chess.isCheckmate() ? board.chess.turn() === "w" ? "b" : "w" : "draw", "Spielende", remote);
+        finish(board.chess.isCheckmate() ? board.chess.turn() === "w" ? "b" : "w" : "draw", "Game over", remote);
       }
     }
     async function handleMove(from, to) {
@@ -20073,10 +20078,10 @@ ${candidateLine}`;
         const box = $("dialog-content"), dialog = $("dialog");
         box.replaceChildren();
         const title = document.createElement("h2");
-        title.textContent = "Bauernumwandlung";
+        title.textContent = "Pawn promotion";
         box.append(title);
         let choice = "q";
-        for (const [piece, name] of [["q", "Dame"], ["r", "Turm"], ["b", "L\xE4ufer"], ["n", "Springer"]]) {
+        for (const [piece, name] of [["q", "Queen"], ["r", "Rook"], ["b", "Bishop"], ["n", "Knight"]]) {
           const b = document.createElement("button");
           b.type = "button";
           b.textContent = name;
@@ -20092,13 +20097,13 @@ ${candidateLine}`;
     }
     async function computerMove() {
       const current = game;
-      status("Computer denkt \u2026");
+      status("Computer is thinking …");
       try {
         const r = await engine.evaluate(board.chess.fen(), 700, +$("level").value);
         if (game !== current || !game.live || mode !== "computer") return;
         const s = r.best, m = board.move(s.slice(0, 2), s.slice(2, 4), s[4] || "q");
         if (m) commit(m, true);
-        status("Computerpartie");
+        status("Computer game");
       } catch (e) {
         status(e.message);
       }
@@ -20109,7 +20114,7 @@ ${candidateLine}`;
       game.result = winner;
       sound("end");
       if (!remote && game.code) online.send({ type: "finish", winner, reason });
-      status(reason + " \xB7 " + (winner === "draw" ? "Remis" : winner === "w" ? "Wei\xDF gewinnt" : "Schwarz gewinnt"));
+      status(reason + " \xB7 " + (winner === "draw" ? "Draw" : winner === "w" ? "White wins" : "Black wins"));
       if (mode === "online" && game.opponent && !game.rated) {
         const cat = category(game.base), r = rating(cat), opp = game.opponentRating || 1200;
         const score = winner === "draw" ? 0.5 : winner === game.side ? 1 : 0;
@@ -20157,7 +20162,7 @@ ${candidateLine}`;
       await reset();
       const side = $("color").value === "random" ? Math.random() < 0.5 ? "w" : "b" : $("color").value;
       fresh(side, timeSetting(), "computer");
-      status("Computerpartie");
+      status("Computer game");
       if (side === "b") computerMove();
     };
     function hello(target) {
@@ -20180,20 +20185,20 @@ ${candidateLine}`;
       if (data.type === "hello") {
         if (game.host && data.host && peer !== online.self?.userId) {
           game.collision = true;
-          status("Dieser Code ist bereits belegt. Bitte eine neue Partie erstellen.");
+          status("This code is already in use. Please create a new game.");
           return;
         }
         if (game.host && !data.host) {
           if (!game.opponent || game.opponent === data.profile) {
             game.opponent = data.profile;
             game.peer = peer;
-            game.opponentName = data.name || "Spieler";
+            game.opponentName = data.name || "Player";
             game.opponentRatings = data.ratings;
             game.waiting = false;
             started = performance.now();
             render4();
             game.opponentRating = data.ratings?.[category(game.base)]?.elo || 1200;
-            status("Gegner verbunden \xB7 " + (data.name || "Spieler"));
+            status("Opponent connected \xB7 " + (data.name || "Player"));
           }
           snapshot(peer);
           save();
@@ -20237,13 +20242,13 @@ ${candidateLine}`;
         try {
           board.load(game.moves);
         } catch {
-          status("Ung\xFCltiger Partiestand.");
+          status("Invalid game state.");
           return;
         }
         started = performance.now();
         panel(true);
         render4();
-        status(isPlayer ? "Partie verbunden" : "Zuschauermodus");
+        status(isPlayer ? "Game connected" : "Spectator mode");
         save();
         return;
       }
@@ -20268,15 +20273,15 @@ ${candidateLine}`;
         return;
       }
       if (data.type === "draw" && peer === (game.host ? game.peer : game.hostPeer) && mode === "online") {
-        if (confirm("Remisangebot annehmen?")) {
+        if (confirm("Drawangebot annehmen?")) {
           online.send({ type: "accept-draw" });
-          finish("draw", "Remis", true);
-        } else status("Remisangebot abgelehnt");
+          finish("draw", "Draw", true);
+        } else status("Drawangebot abgelehnt");
       }
-      if (data.type === "accept-draw" && peer === (game.host ? game.peer : game.hostPeer)) finish("draw", "Remis", true);
+      if (data.type === "accept-draw" && peer === (game.host ? game.peer : game.hostPeer)) finish("draw", "Draw", true);
       if (data.type === "finish" && peer === (game.host ? game.peer : game.hostPeer)) finish(data.winner, data.reason, true);
       if (data.type === "rematch" && !game.live && mode === "online" && peer === (game.host ? game.peer : game.hostPeer)) {
-        if (confirm("Revanche mit vertauschten Farben spielen?")) {
+        if (confirm("Play a rematch with swapped colors?")) {
           if (game.host) startRematch();
           else online.send({ type: "accept-rematch" });
         }
@@ -20314,9 +20319,9 @@ ${candidateLine}`;
         }
       },
       leave: (peer) => {
-        if (peer === game?.peer || peer === game?.hostPeer) status("Verbindung unterbrochen. Die Partie bleibt lokal gespeichert.");
+        if (peer === game?.peer || peer === game?.hostPeer) status("Connection lost. The game is saved locally.");
       },
-      error: (msg) => status("Verbindung: " + msg)
+      error: (msg) => status("Connection: " + msg)
     };
     async function connect(code) {
       await online.join(code, handlers);
@@ -20327,7 +20332,7 @@ ${candidateLine}`;
     const findButton = document.createElement("button");
     findButton.id = "find";
     findButton.className = "primary";
-    findButton.textContent = "Gegner suchen";
+    findButton.textContent = "Find opponent";
     $("online-options").prepend(findButton);
     function stopSearch() {
       if (!search) return;
@@ -20335,12 +20340,12 @@ ${candidateLine}`;
       search = null;
       clearInterval(s.timer);
       s.lobby.leave();
-      findButton.textContent = "Gegner suchen";
+      findButton.textContent = "Find opponent";
     }
     findButton.onclick = async () => {
       if (search) {
         stopSearch();
-        status("Suche abgebrochen.");
+        status("Search cancelled.");
         return;
       }
       await reset();
@@ -20350,8 +20355,8 @@ ${candidateLine}`;
         s.partner = peer;
         s.since = performance.now();
       };
-      findButton.textContent = "Suche abbrechen";
-      status("Suche Gegner … (" + time.base / 6e4 + "+" + time.inc / 1e3 + ")");
+      findButton.textContent = "Cancel search";
+      status("Searching for an opponent … (" + time.base / 6e4 + "+" + time.inc / 1e3 + ")");
       try {
         s.self = await s.lobby.join("suche-" + time.base + "-" + time.inc, {
           join: (peer) => s.peers.add(peer),
@@ -20359,7 +20364,7 @@ ${candidateLine}`;
             s.peers.delete(peer);
             if (s.partner === peer) s.partner = null;
           },
-          error: (msg) => status("Verbindung: " + msg),
+          error: (msg) => status("Connection: " + msg),
           message: async (data, peer) => {
             if (search !== s) return;
             if (data?.type === "offer") {
@@ -20373,7 +20378,7 @@ ${candidateLine}`;
             if (data?.type === "accept" && s.self < peer) {
               search = null;
               clearInterval(s.timer);
-              findButton.textContent = "Gegner suchen";
+              findButton.textContent = "Find opponent";
               await hostGame(Math.random() < 0.5 ? "w" : "b", time);
               if (game?.host && game.code) await s.lobby.send({ type: "start", code: game.code }, peer);
               setTimeout(() => s.lobby.leave(), 3e3);
@@ -20399,7 +20404,7 @@ ${candidateLine}`;
         }, 1500);
       } catch (e) {
         stopSearch();
-        status("Suche fehlgeschlagen: " + e.message);
+        status("Search failed: " + e.message);
       }
     };
     $("create").onclick = () => hostGame($("color").value === "random" ? Math.random() < 0.5 ? "w" : "b" : $("color").value, timeSetting());
@@ -20419,35 +20424,35 @@ ${candidateLine}`;
           game.collision = false;
           await connect(game.code);
           panel(true);
-          status("Warte auf Gegner \u2026");
+          status("Waiting for opponent …");
           await new Promise((resolve) => setTimeout(resolve, 3500));
           if (!game.collision) break;
           if (attempt === 4) throw new Error("Kein freier Code gefunden.");
         }
         save();
       } catch (e) {
-        status("Verbindung fehlgeschlagen: " + e.message);
+        status("Connection failed: " + e.message);
       }
     }
     async function joinCode(code) {
       if (!/^\d{4}$/.test(code)) {
-        status("Bitte vier Ziffern eingeben.");
+        status("Enter four digits.");
         return;
       }
       await reset();
       fresh("w", { base: 6e5, inc: 0 }, "online");
       game.code = code;
       game.live = false;
-      status("Suche Partie \u2026");
+      status("Looking for a game …");
       try {
         await connect(code);
         panel(true);
         const current = game;
         setTimeout(() => {
-          if (game === current && !game.live && !game.result) status("Keine Partie gefunden. Code pr\xFCfen oder sp\xE4ter erneut versuchen.");
+          if (game === current && !game.live && !game.result) status("No game found. Check the code or try again later.");
         }, 12e3);
       } catch (e) {
-        status("Verbindung fehlgeschlagen: " + e.message);
+        status("Connection failed: " + e.message);
       }
     }
     $("join-form").onsubmit = (e) => {
@@ -20459,9 +20464,9 @@ ${candidateLine}`;
       if (location.protocol === "file:") {
         try {
           await navigator.clipboard.writeText(game.code);
-          status("Code kopiert. F\xFCr einen Einladungslink die Website online stellen.");
+          status("Code copied. Publish the site to create an invitation link.");
         } catch {
-          prompt("Partiecode", game.code);
+          prompt("Game code", game.code);
         }
         return;
       }
@@ -20470,26 +20475,26 @@ ${candidateLine}`;
       url.hash = "room=" + game.code;
       try {
         await navigator.clipboard.writeText(url.href);
-        status("Einladungslink kopiert.");
+        status("Invitation link copied.");
       } catch {
-        prompt("Einladungslink", url.href);
+        prompt("Invitation link", url.href);
       }
     };
     $("draw").onclick = () => {
       if (mode === "online") {
         online.send({ type: "draw" });
-        status("Remis angeboten.");
-      } else if (game?.live && confirm("Remis vereinbaren?")) finish("draw", "Remis");
+        status("Draw angeboten.");
+      } else if (game?.live && confirm("Draw vereinbaren?")) finish("draw", "Draw");
     };
     $("resign").onclick = () => {
-      if (game?.live && confirm("Partie aufgeben?")) finish(game.side === "w" ? "b" : "w", "Aufgabe");
+      if (game?.live && confirm("Resign?")) finish(game.side === "w" ? "b" : "w", "Resignation");
     };
     $("rematch").onclick = () => {
       if (mode === "online" && game?.peer) {
         online.send({ type: "rematch" });
         status("Revanche angeboten.");
       } else if (mode === "computer") $("computer").click();
-      else status("Keine Verbindung zum Gegner.");
+      else status("No connection to the opponent.");
     };
     function toolsPanel(html) {
       $("tools-panel").hidden = false;
@@ -20501,7 +20506,7 @@ ${candidateLine}`;
       const difficulty = +($("p-rating")?.value || 0);
       const pool = puzzles.filter((p) => (theme2 === "all" || p.themes.includes(theme2)) && (!difficulty || Math.abs(p.rating - user.tactics) <= difficulty));
       if (!pool.length) {
-        status("Keine Aufgaben f\xFCr diesen Filter.");
+        status("No puzzles found for this filter.");
         return;
       }
       puzzle = pool[puzzleIndex++ % pool.length];
@@ -20516,7 +20521,7 @@ ${candidateLine}`;
       started = performance.now();
       panel(true);
       render4();
-      status("Finde die L\xF6sung \xB7 Wertung " + user.tactics + " \xB7 Aufgabe " + puzzle.id);
+      status("Find the solution \xB7 Rating " + user.tactics + " \xB7 Resignation " + puzzle.id);
       $("tools-panel").hidden = false;
     }
     function puzzleMove(from, to) {
@@ -20529,7 +20534,7 @@ ${candidateLine}`;
       if (actual.slice(0, 4) !== expected?.slice(0, 4) && !board.chess.isCheckmate()) {
         board.chess.undo();
         board.sync();
-        status("Dieser Zug l\xF6st die Aufgabe noch nicht.");
+        status("That move does not solve the puzzle yet.");
         if (!game.failed) {
           game.failed = true;
           ratePuzzle(0);
@@ -20543,12 +20548,12 @@ ${candidateLine}`;
         const r = board.move(reply.slice(0, 2), reply.slice(2, 4), reply[4] || "q");
         if (r) game.moves.push({ from: r.from, to: r.to, promotion: r.promotion || "q" });
       }
-      sound(m.san.startsWith("O-O") ? "castle" : "move");
+      sound(m.captured ? "capture" : m.san.startsWith("O-O") ? "castle" : "move");
       render4();
       if (solveIndex >= puzzle.moves.length) {
         game.live = false;
         if (!game.failed) ratePuzzle(1);
-        status("Aufgabe gel\xF6st \xB7 Wertung " + user.tactics);
+        status("Puzzle solved \xB7 Rating " + user.tactics);
         board.allowed = false;
         board.sync();
       }
@@ -20560,15 +20565,15 @@ ${candidateLine}`;
     $("puzzle").onclick = async () => {
       await reset();
       try {
-        toolsPanel('<h2>Taktik</h2><label>Thema<select id="p-theme"></select></label><label>Schwierigkeit<select id="p-rating"><option value="0">Alle</option><option value="200">Nahe meiner Wertung</option><option value="500">Breit</option></select></label><div class="row"><button id="hint">Hinweis</button><button id="solution">L\xF6sung</button><button id="next-p">N\xE4chste Aufgabe</button></div>');
+        toolsPanel('<h2>Puzzles</h2><label>Theme<select id="p-theme"></select></label><label>Difficulty<select id="p-rating"><option value="0">All</option><option value="200">Near my rating</option><option value="500">Wide range</option></select></label><div class="row"><button id="hint">Hint</button><button id="solution">Solution</button><button id="next-p">N\xE4chste Resignation</button></div>');
         puzzles = await loadPuzzles();
         const themes = [...new Set(puzzles.flatMap((p) => p.themes))].sort();
-        for (const t of ["all", ...themes]) $("p-theme").add(new Option(t === "all" ? "Alle" : t, t));
+        for (const t of ["all", ...themes]) $("p-theme").add(new Option(t === "all" ? "All" : t, t));
         $("hint").onclick = () => {
           const m = puzzle?.moves[solveIndex];
           if (m) {
             board.ground.setShapes([{ orig: m.slice(0, 2), dest: m.slice(2, 4), brush: "green" }]);
-            status("Hinweis auf dem Brett.");
+            status("Hint auf dem Brett.");
           }
         };
         $("solution").onclick = () => {
@@ -20584,7 +20589,7 @@ ${candidateLine}`;
           }
           game.live = false;
           render4();
-          status("L\xF6sung angezeigt.");
+          status("Solution angezeigt.");
         };
         $("next-p").onclick = nextPuzzle;
         await nextPuzzle();
@@ -20599,7 +20604,7 @@ ${candidateLine}`;
     }
     function analysisStart(c = new Chess()) {
       const verbose = c.history({ verbose: true });
-      const initialFen = verbose[0]?.before || c.fen();
+      const initialFen = verbose.length ? verbose[0].before : c.fen();
       game = {
         side: "both",
         initialFen,
@@ -20612,7 +20617,7 @@ ${candidateLine}`;
       board.load(game.moves, initialFen);
       panel(true);
       render4();
-      status("Analyse");
+      status("Analysis");
       $("tools-panel").hidden = false;
     }
     function scoreWhite(result, turn) {
@@ -20639,7 +20644,7 @@ ${candidateLine}`;
       const run = ++analysisRun, current = game;
       const c = new Chess(current.initialFen), scores = [], results = [], moves = current.moves.slice();
       $("eval-list").replaceChildren();
-      status("Analyse l\xE4uft \u2026");
+      status("Analysis in progress …");
       try {
         for (let i = 0; i <= moves.length; i++) {
           if (run !== analysisRun || game !== current) return;
@@ -20651,8 +20656,8 @@ ${candidateLine}`;
         drawGraph(scores);
         const white = scores.at(-1), pct = 100 / (1 + Math.exp(-3682e-6 * white));
         $("eval-bar").style.background = "linear-gradient(to right,#eee " + pct + "%,#333 " + pct + "%)";
-        $("eval-score").textContent = (white / 100).toFixed(2) + " \xB7 " + pct.toFixed(0) + " % f\xFCr Wei\xDF";
-        $("best-line").textContent = "Beste Linie (UCI) \xB7 " + (results.at(-1).pv || []).join(" ");
+        $("eval-score").textContent = (white / 100).toFixed(2) + " \xB7 " + pct.toFixed(0) + " % for White";
+        $("best-line").textContent = "Best line (UCI) \xB7 " + (results.at(-1).pv || []).join(" ");
         const history2 = c.history({ verbose: true });
         const openings = [
           "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7",
@@ -20677,29 +20682,30 @@ ${candidateLine}`;
           const label = book ? "Buchzug" : classify(before, after, sacrifice);
           accuracy += Math.max(0, 100 - 100 * Math.max(0, 1 / (1 + Math.exp(-3682e-6 * before)) - 1 / (1 + Math.exp(-3682e-6 * after))));
           const line = document.createElement("div");
-          line.textContent = i + 1 + ". " + m.san + " \xB7 " + label + " (" + (Math.abs(scores[i + 1]) >= 1e4 ? "Matt" : (scores[i + 1] / 100).toFixed(2)) + ")";
+          line.textContent = i + 1 + ". " + m.san + " \xB7 " + label + " (" + (Math.abs(scores[i + 1]) >= 1e4 ? "Checkmate" : (scores[i + 1] / 100).toFixed(2)) + ")";
           line.style.cursor = "pointer";
           line.onclick = () => view(i + 1);
           $("eval-list").append(line);
         });
-        $("accuracy").textContent = "Genauigkeit \xB7 " + (accuracy / Math.max(1, history2.length)).toFixed(1) + " %";
-        status("Analyse abgeschlossen");
+        $("accuracy").textContent = "Accuracy \xB7 " + (accuracy / Math.max(1, history2.length)).toFixed(1) + " %";
+        status("Analysis complete");
       } catch (e) {
-        status("Analyse fehlgeschlagen: " + e.message);
+        status("Analysis failed: " + e.message);
       }
     }
     $("analysis").onclick = async () => {
       await reset();
       analysisStart();
-      toolsPanel('<h2>Analyse</h2><label>PGN<textarea id="pgn"></textarea></label><div class="row"><button id="pgn-in">Importieren</button><button id="pgn-out">Exportieren</button></div><button id="run-analysis">Stellung und Partie analysieren</button><div id="eval-bar" class="bar"></div><p id="eval-score"></p><canvas id="graph" width="400" height="100" style="width:100%"></canvas><p id="best-line"></p><p id="accuracy"></p><div id="eval-list"></div>');
-      $("pgn-in").onclick = () => {
+      toolsPanel('<h2>Analysis</h2><label>PGN<textarea id="pgn"></textarea></label><div class="row"><button id="pgn-in">Import</button><button id="pgn-out">Export</button></div><button id="run-analysis">Analyze position and game</button><div id="eval-bar" class="bar"></div><p id="eval-score"></p><canvas id="graph" width="400" height="100" style="width:100%"></canvas><p id="best-line"></p><p id="accuracy"></p><div id="eval-list"></div>');
+      $("pgn-in").onclick = async () => {
         try {
           const c = new Chess();
           c.loadPgn($("pgn").value);
           analysisStart(c);
+      await analyze();
           status("PGN importiert.");
         } catch {
-          status("PGN konnte nicht gelesen werden.");
+          status("Could not read PGN.");
         }
       };
       $("pgn-out").onclick = () => {
@@ -20707,16 +20713,36 @@ ${candidateLine}`;
         $("pgn").select();
       };
       $("run-analysis").onclick = analyze;
+      await analyze();
+    };
+        $("download-pgn").onclick = () => {
+      if (!game || game.live) return;
+      try {
+        const c = new Chess(game.initialFen);
+        for (const move of game.moves) c.move(move);
+        const result = game.result === "draw" ? "1/2-1/2" : game.result === "w" ? "1-0" : game.result === "b" ? "0-1" : "*";
+        const date = new Date().toISOString().slice(0, 10).replaceAll("-", ".");
+        c.header("Event", "Blundr", "Site", "Blundr", "Date", date, "Result", result);
+        if (game.base) c.header("TimeControl", Math.round(game.base / 1e3) + "+" + Math.round(game.inc / 1e3));
+        if (game.initialFen && game.initialFen !== new Chess().fen()) c.header("SetUp", "1", "FEN", game.initialFen);
+        const url = URL.createObjectURL(new Blob([c.pgn() + "\n"], { type: "application/x-chess-pgn" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Blundr-" + date + ".pgn";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1e3);
+      } catch (e) { status("PGN konnte nicht erstellt werden: " + e.message); }
     };
     $("review").onclick = async () => {
       if (!game || mode === "spectator" || mode === "puzzle") {
-        status("F\xFCr diese Ansicht ist keine Analyse verf\xFCgbar.");
+        status("Analysis is unavailable for this view.");
         return;
       }
       const c = new Chess(game.initialFen);
       for (const m of game.moves) c.move(m);
       await $("analysis").onclick();
       analysisStart(c);
+      await analyze();
     };
     function theme(value) {
       document.documentElement.dataset.theme = value;
@@ -20727,16 +20753,16 @@ ${candidateLine}`;
       theme(next);
       write2("theme", next);
     };
-    const FIELDS = [["bg", "Hintergrund"], ["header", "Kopfzeile"], ["panel", "Seitenfeld"], ["field", "Eingabefelder"], ["text", "Text"], ["muted", "Nebentext"], ["line", "Rahmen"], ["accent", "Akzent"], ["accent-ink", "Text auf Akzent"], ["light", "Helle Felder"], ["dark", "Dunkle Felder"], ["dot", "Zugpunkte"], ["last", "Letzter Zug"], ["check", "Schach"], ["arrow", "Pfeile"]];
+    const FIELDS = [["bg", "Background"], ["header", "Header"], ["panel", "Sidebar"], ["field", "Form fields"], ["text", "Text"], ["muted", "Secondary text"], ["line", "Borders"], ["accent", "Accent"], ["accent-ink", "Text auf Accent"], ["light", "Light squares"], ["dark", "Dark squares"], ["dot", "Move dots"], ["last", "Last move"], ["check", "Check"], ["arrow", "Arrows"]];
     const make = (list) => Object.fromEntries(FIELDS.map(([key], i) => [key, "#" + list.split(" ")[i]]));
     const PRESETS = {
-      "Grau dunkel": make("1d1d1d 252525 2b2b2b 222222 efefef acacac 414141 bdbdbd 212121 dfdfdf 898989 222222 ffffff e60000 3d3d3d"),
-      "Grau hell": make("eeeeee fafafa fafafa ffffff 2d2d2d 636363 d7d7d7 5e5e5e ffffff e8e8e8 9a9a9a 222222 ffffff e60000 3d3d3d"),
-      "Holz": make("2b211b 34281f 3d2f24 2f241c f3e9dc bfae9b 5a4636 d9a566 2b1d0e f0d9b5 b58863 3b2a1a f6e05e e60000 7a3e12"),
-      "Ozean": make("0f1b26 152534 1b2e40 13222f e8f1f8 9db3c6 2e485f 6cb6ff 08131d dee3e6 6a8fab 10283d ffe066 ff3b30 ff9f1c")
+      "Dark gray": make("1d1d1d 252525 2b2b2b 222222 efefef acacac 414141 bdbdbd 212121 dfdfdf 898989 222222 ffffff e60000 3d3d3d"),
+      "Light gray": make("eeeeee fafafa fafafa ffffff 2d2d2d 636363 d7d7d7 5e5e5e ffffff e8e8e8 9a9a9a 222222 ffffff e60000 3d3d3d"),
+      "Wood": make("2b211b 34281f 3d2f24 2f241c f3e9dc bfae9b 5a4636 d9a566 2b1d0e f0d9b5 b58863 3b2a1a f6e05e e60000 7a3e12"),
+      "Ocean": make("0f1b26 152534 1b2e40 13222f e8f1f8 9db3c6 2e485f 6cb6ff 08131d dee3e6 6a8fab 10283d ffe066 ff3b30 ff9f1c")
     };
     const saved = await read2("settings");
-    const settings = { colors: { ...PRESETS[await read2("theme") === "light" ? "Grau hell" : "Grau dunkel"], ...saved?.colors }, themes: saved?.themes || {} };
+    const settings = { colors: { ...PRESETS[await read2("theme") === "light" ? "Light gray" : "Dark gray"], ...saved?.colors }, themes: saved?.themes || {} };
     const style = document.createElement("style");
     style.textContent = `cg-board square.move-dest, cg-board square.premove-dest { background: radial-gradient(circle, var(--dot) 17%, transparent 19%) }
 cg-board square.last-move { background: color-mix(in srgb, var(--last) 40%, transparent) }
@@ -20760,9 +20786,9 @@ cg-board square.check { background: radial-gradient(circle, var(--check) 40%, tr
       const box = $("dialog-content");
       box.replaceChildren();
       const add = (tag, props = {}, parent = box) => parent.appendChild(Object.assign(document.createElement(tag), props));
-      add("h2", { textContent: "Einstellungen" });
+      add("h2", { textContent: "Settings" });
       const pick = add("select", {}, add("label", { textContent: "Theme" }));
-      pick.add(new Option("Eigene Farben", ""));
+      pick.add(new Option("Custom colors", ""));
       for (const name of Object.keys(PRESETS)) pick.add(new Option(name, "p:" + name));
       for (const name of Object.keys(settings.themes)) pick.add(new Option("★ " + name, "t:" + name));
       pick.value = selected;
@@ -20784,8 +20810,8 @@ cg-board square.check { background: radial-gradient(circle, var(--check) 40%, tr
           saveSettings();
         };
       }
-      const name = add("input", { placeholder: "Name für dein Theme", maxLength: 30 });
-      add("button", { type: "button", textContent: "Theme speichern", onclick: () => {
+      const name = add("input", { placeholder: "Theme name", maxLength: 30 });
+      add("button", { type: "button", textContent: "Save theme", onclick: () => {
         const n = name.value.trim();
         if (!n) return name.focus();
         settings.themes[n] = { ...settings.colors };
@@ -20800,28 +20826,28 @@ cg-board square.check { background: radial-gradient(circle, var(--check) 40%, tr
       if (!$("dialog").open) $("dialog").showModal();
     }
     applyColors();
-    $("theme").textContent = "Einstellungen";
-    $("theme").title = "Einstellungen";
+    $("theme").textContent = "Settings";
+    $("theme").title = "Settings";
     $("theme").onclick = () => openSettings();
     $("profile").onclick = () => {
       const box = $("dialog-content");
       box.replaceChildren();
       const heading = document.createElement("h2");
-      heading.textContent = "Profil \xB7 " + user.name;
+      heading.textContent = "Profile \xB7 " + user.name;
       box.append(heading);
       const ratings = document.createElement("p");
-      ratings.textContent = ["Bullet", "Blitz", "Rapid", "Klassisch"].map((c) => c + " " + rating(c).elo).join(" \xB7 ");
+      ratings.textContent = ["Bullet", "Blitz", "Rapid", "Classical"].map((c) => c + " " + rating(c).elo).join(" \xB7 ");
       box.append(ratings);
       const historyList = document.createElement("p");
-      historyList.textContent = user.history.length + " gespeicherte Partien";
+      historyList.textContent = user.history.length + " gespeicherte games";
       box.append(historyList);
       const historyDetails = document.createElement("details");
       const summary = document.createElement("summary");
-      summary.textContent = "Partiehistorie";
+      summary.textContent = "Game history";
       historyDetails.append(summary);
       for (const h of [...user.history].reverse()) {
         const item = document.createElement("p");
-        item.textContent = new Date(h.date).toLocaleDateString("de-DE") + " \xB7 " + h.category + " \xB7 " + (h.result === "draw" ? "Remis" : h.result === h.side ? "Sieg" : "Niederlage") + " \xB7 " + h.elo + (Number.isFinite(h.delta) ? " (" + (h.delta >= 0 ? "+" : "") + h.delta + ")" : "");
+        item.textContent = new Date(h.date).toLocaleDateString("en-US") + " \xB7 " + h.category + " \xB7 " + (h.result === "draw" ? "Draw" : h.result === h.side ? "Win" : "Loss") + " \xB7 " + h.elo + (Number.isFinite(h.delta) ? " (" + (h.delta >= 0 ? "+" : "") + h.delta + ")" : "");
         historyDetails.append(item);
       }
       box.append(historyDetails);
@@ -20831,23 +20857,23 @@ cg-board square.check { background: radial-gradient(circle, var(--check) 40%, tr
       box.append(name);
       const rename = document.createElement("button");
       rename.type = "button";
-      rename.textContent = "Name speichern";
+      rename.textContent = "Save name";
       rename.onclick = () => {
         if (name.value.trim()) {
           user.name = name.value.trim();
           write2("profile", user);
-          heading.textContent = "Profil \xB7 " + user.name;
+          heading.textContent = "Profile \xB7 " + user.name;
         }
       };
       box.append(rename);
       const exp = document.createElement("button");
       exp.type = "button";
-      exp.textContent = "Profil exportieren";
+      exp.textContent = "Export profile";
       exp.onclick = () => {
         const url = URL.createObjectURL(new Blob([JSON.stringify(user, null, 2)], { type: "application/json" }));
         const a = document.createElement("a");
         a.href = url;
-        a.download = "chill ichess-profil.json".replace(" ", "");
+        a.download = "blundr-profile.json";
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1e3);
       };
@@ -20858,14 +20884,14 @@ cg-board square.check { background: radial-gradient(circle, var(--check) 40%, tr
         try {
           const p = JSON.parse(await imp.files[0].text());
           if (typeof p.id !== "string" || typeof p.name !== "string" || !p.ratings || !Array.isArray(p.history)) throw Error();
-          if (!confirm("Aktuelles Profil ersetzen?")) return;
+          if (!confirm("Replace current profile?")) return;
           user = p;
           user.tactics ||= 1200;
           await write2("profile", user);
           $("dialog").close();
-          status("Profil importiert.");
+          status("Profile imported.");
         } catch {
-          status("Profil konnte nicht importiert werden.");
+          status("Could not import profile.");
         }
       };
       box.append(exp, imp);
@@ -20890,11 +20916,11 @@ cg-board square.check { background: radial-gradient(circle, var(--check) 40%, tr
         started = performance.now();
         panel(true);
         render4();
-        status("Gespeicherte Partie \xB7 Verbindung wird wiederhergestellt \u2026");
+        status("Saved game \xB7 reconnecting …");
         await connect(game.code);
         save();
       } catch (e) {
-        status("Wiederverbindung fehlgeschlagen: " + e.message);
+        status("Reconnection failed: " + e.message);
       }
     }
     window.addEventListener("pagehide", () => {
@@ -20908,7 +20934,7 @@ cg-board square.check { background: radial-gradient(circle, var(--check) 40%, tr
   boot().catch((error) => {
     console.error(error);
     const status = document.getElementById("status");
-    status.textContent = "Start fehlgeschlagen. Bitte die gesamte ZIP-Datei entpacken und die Seite erneut \xF6ffnen.";
+    status.textContent = "Startup failed. Please extract the entire ZIP file and reload the page.";
     status.classList.add("error");
   });
 })();

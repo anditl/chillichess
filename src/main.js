@@ -10,19 +10,20 @@ let puzzle = null, puzzleIndex = 0, puzzles = [], solveIndex = 0, analysisRun = 
 const controls = ['1+0','2+1','3+0','3+2','5+0','5+3','10+0','10+5','15+10','30+0'];
     $('time').replaceChildren();
 for (const t of controls) $('time').add(new Option(t,t));
-$('time').add(new Option('Eigene Zeitkontrolle','custom')); $('time').value = '10+0';
+$('time').add(new Option('Custom time control','custom')); $('time').value = '10+0';
 $('time').onchange = () => $('custom').hidden = $('time').value !== 'custom';
 const board = new Board($('board'), (from,to) => handleMove(from,to));
 status('Bereit');
 $('copy').textContent = location.protocol === 'file:' ? 'Code kopieren' : 'Link kopieren';
 $('display-name').value = user.name;
 $('display-name').onchange = async () => {
-  user.name = $('display-name').value.trim().slice(0,30) || 'Spieler';
+  user.name = $('display-name').value.trim().slice(0,30) || 'Player';
   $('display-name').value = user.name; await write('profile',user);
 };
 function status(s) { $('status').textContent = s; }
 function panel(active) {
   $('home').hidden = active; $('game-panel').hidden = !active;
+  document.querySelector('.panel-heading').hidden = !active;
   $('tools-panel').hidden = true; $('invite').hidden = !game?.code;
   $('draw').hidden = $('resign').hidden = $('rematch').hidden = mode === 'spectator' || mode === 'analysis' || mode === 'puzzle';
   document.querySelectorAll('[data-nav]').forEach(el => el.classList.toggle('selected',el.dataset.nav === (mode === 'puzzle' ? 'puzzle' : mode === 'analysis' ? 'analysis' : 'play')));
@@ -37,8 +38,8 @@ function clocks() {
   const timed = !['puzzle','analysis'].includes(mode) && !game.waiting;
   if (game.live && timed) c[turn] -= performance.now()-started;
   const bottom = board.ground.state.orientation === 'black' ? 'b':'w', top = bottom === 'w' ? 'b':'w';
-  $('top-name').textContent = top === 'w' ? 'Weiß' : 'Schwarz';
-  $('bottom-name').textContent = bottom === 'w' ? 'Weiß' : 'Schwarz';
+  $('top-name').textContent = top === 'w' ? 'White' : 'Black';
+  $('bottom-name').textContent = bottom === 'w' ? 'White' : 'Black';
   document.querySelectorAll('.player-bar').forEach((el,i) => {
     const mark = el.querySelector('.side-mark'), side = i ? bottom : top;
     mark.className = 'side-mark '+(side === 'w' ? 'white':'black');
@@ -55,6 +56,7 @@ function render() {
   if (mode === 'home') {board.allowed = false; board.side = 'w';}
   board.sync();
   $('review').hidden = !game || game.live || mode === 'spectator' || mode === 'puzzle' || mode === 'analysis';
+  $('download-pgn').hidden = !game || game.live || mode === 'spectator' || mode === 'puzzle' || mode === 'analysis';
   $('rematch').hidden = !game || game.live || mode === 'spectator' || mode === 'puzzle' || mode === 'analysis';
   $('draw').hidden = $('resign').hidden = !game?.live || mode === 'spectator' || mode === 'puzzle' || mode === 'analysis';
   $('moves').replaceChildren();
@@ -78,7 +80,7 @@ function timeSetting() {
   const [m,i] = $('time').value === 'custom' ? [+$('minutes').value,+$('increment').value] : $('time').value.split('+').map(Number);
   return {base: Math.max(1,Math.min(180,m))*60000, inc:Math.max(0,Math.min(180,i))*1000};
 }
-function category(base) {return base < 180000 ? 'Bullet' : base < 600000 ? 'Blitz' : base < 1800000 ? 'Rapid' : 'Klassisch';}
+function category(base) {return base < 180000 ? 'Bullet' : base < 600000 ? 'Blitz' : base < 1800000 ? 'Rapid' : 'Classical';}
 function rating(cat) {return user.ratings[cat] || {elo:1200,games:0};}
 function save() {
   if (game?.code) write('active', structuredClone(game));
@@ -86,30 +88,30 @@ function save() {
 function fresh(side, time, kind) {
   board.flipped = false; board.arrows = [];
   game = {side, ...time, clocks:{w:time.base,b:time.base}, moves:[], live:true, kind, players:{}, result:null};
-  mode = kind; viewing = null; started = performance.now(); board.chess.reset(); panel(true); render();
+  mode = kind; viewing = null; started = performance.now(); board.chess.reset(); panel(true); render(); sound('start');
 }
-function sound(capture) {
-  try {
-    const ctx = sound.ctx ||= new AudioContext();
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = capture ? 210 : 420; g.gain.setValueAtTime(.035,ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.07);
-    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.08);
-  } catch {}
-}
-function commit(move, remote=false, remoteClock=null) {
+function sound(kind) {
+      try {
+        const name = kind === 'start' ? 'game_start' : kind === 'end' ? 'game_end' : 'chess_move';
+        const clips = sound.clips ||= {};
+        const clip = clips[name] ||= new Audio('assets/sounds/' + name + '.wav');
+        clip.currentTime = 0;
+        clip.play().catch(() => {});
+      } catch {}
+    }
+    function commit(move, remote=false, remoteClock=null) {
   const side = move.color;
   if (remoteClock) game.clocks = remoteClock;
   else {
     game.clocks[side] = Math.max(0,game.clocks[side]-(performance.now()-started))+game.inc;
   }
   game.moves.push({from:move.from,to:move.to,promotion:move.promotion || 'q'});
-  started = performance.now(); viewing = null; sound(!!move.captured);
+  started = performance.now(); viewing = null; sound(move.captured ? 'capture' : 'move');
   if (!remote && game.code) online.send({type:'move',move:game.moves.at(-1),ply:game.moves.length,clocks:game.clocks});
   save(); render();
   if (remote && game.live && viewing === null) board.ground.playPremove();
   if (board.chess.isGameOver()) {
-    finish(board.chess.isCheckmate() ? (board.chess.turn() === 'w' ? 'b':'w') : 'draw','Spielende',remote);
+    finish(board.chess.isCheckmate() ? (board.chess.turn() === 'w' ? 'b':'w') : 'draw','Game over',remote);
   }
 }
 async function handleMove(from,to) {
@@ -130,9 +132,9 @@ function choosePromotion() {
   return new Promise(resolve => {
     const box = $('dialog-content'), dialog = $('dialog');
     box.replaceChildren();
-    const title = document.createElement('h2'); title.textContent = 'Bauernumwandlung'; box.append(title);
+    const title = document.createElement('h2'); title.textContent = 'Pawn promotion'; box.append(title);
     let choice = 'q';
-    for (const [piece,name] of [['q','Dame'],['r','Turm'],['b','Läufer'],['n','Springer']]) {
+    for (const [piece,name] of [['q','Queen'],['r','Rook'],['b','Bishop'],['n','Knight']]) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
       b.onclick = () => {choice = piece; dialog.close();}; box.append(b);
     }
@@ -141,20 +143,20 @@ function choosePromotion() {
 }
 async function computerMove() {
   const current = game;
-  status('Computer denkt …');
+  status('Computer is thinking …');
   try {
     const r = await engine.evaluate(board.chess.fen(),700,+$('level').value);
     if (game !== current || !game.live || mode !== 'computer') return;
     const s = r.best, m = board.move(s.slice(0,2),s.slice(2,4),s[4] || 'q');
     if (m) commit(m, true);
-    status('Computerpartie');
+    status('Computer game');
   } catch (e) {status(e.message);}
 }
 function finish(winner, reason, remote=false) {
   if (!game?.live) return;
-  game.live = false; game.result = winner;
+  game.live = false; game.result = winner; sound('end');
   if (!remote && game.code) online.send({type:'finish',winner,reason});
-  status(reason+' · '+(winner === 'draw' ? 'Remis' : winner === 'w' ? 'Weiß gewinnt':'Schwarz gewinnt'));
+  status(reason+' · '+(winner === 'draw' ? 'Draw' : winner === 'w' ? 'White wins':'Black wins'));
   if (mode === 'online' && game.opponent && !game.rated) {
     const cat = category(game.base), r = rating(cat), opp = game.opponentRating || 1200;
     const score = winner === 'draw' ? .5 : winner === game.side ? 1 : 0;
@@ -166,6 +168,7 @@ function finish(winner, reason, remote=false) {
   save(); render();
 }
 async function reset() {
+  stopSearch();
   if (game?.code) await write('active',null);
   await online.leave(); game = null; mode = 'home'; viewing = null;
   board.chess.reset(); panel(false); render(); status('Bereit');
@@ -185,7 +188,7 @@ $('online-tab').onclick = () => setupTab(false);
 $('computer-tab').onclick = () => setupTab(true);
 $('computer').onclick = async () => {
   await reset(); const side = $('color').value === 'random' ? (Math.random()<.5?'w':'b') : $('color').value;
-  fresh(side,timeSetting(),'computer'); status('Computerpartie'); if (side === 'b') computerMove();
+  fresh(side,timeSetting(),'computer'); status('Computer game'); if (side === 'b') computerMove();
 };
 function hello(target) {
   online.send({type:'hello',profile:user.id,name:user.name,host:!!game?.host,
@@ -202,7 +205,7 @@ function receive(data, peer) {
   if (data.type === 'hello') {
     if (game.host && data.host && peer !== online.self?.userId) {
       game.collision = true;
-      status('Dieser Code ist bereits belegt. Bitte eine neue Partie erstellen.');
+      status('This code is already in use. Please create a new game.');
       return;
     }
     if (game.host && !data.host) {
@@ -210,7 +213,7 @@ function receive(data, peer) {
         game.opponent = data.profile; game.peer = peer;
         game.waiting = false; started = performance.now(); render();
         game.opponentRating = data.ratings?.[category(game.base)]?.elo || 1200;
-        status('Gegner verbunden · '+(data.name || 'Spieler'));
+        status('Opponent connected · '+(data.name || 'Player'));
       }
       snapshot(peer); save();
     } else if (data.host) {
@@ -227,9 +230,9 @@ function receive(data, peer) {
     game = {...s,code,side,host:false,hostPeer:peer,guestPeer:s.peer,peer,opponent:s.hostId,
       opponentRating:s.hostRating,rated:false};
     mode = isPlayer ? 'online':'spectator'; viewing = null;
-    try {board.load(game.moves);} catch {status('Ungültiger Partiestand.'); return;}
+    try {board.load(game.moves);} catch {status('Invalid game state.'); return;}
     started = performance.now(); panel(true); render();
-    status(isPlayer ? 'Partie verbunden':'Zuschauermodus'); save(); return;
+    status(isPlayer ? 'Game connected':'Spectator mode'); save(); return;
   }
   if (data.type === 'move') {
     const expected = game.host ? game.peer : game.hostPeer;
@@ -252,14 +255,14 @@ function receive(data, peer) {
     return;
   }
   if (data.type === 'draw' && peer === (game.host ? game.peer : game.hostPeer) && mode === 'online') {
-    if (confirm('Remisangebot annehmen?')) {
-      online.send({type:'accept-draw'}); finish('draw','Remis',true);
-    } else status('Remisangebot abgelehnt');
+    if (confirm('Drawangebot annehmen?')) {
+      online.send({type:'accept-draw'}); finish('draw','Draw',true);
+    } else status('Drawangebot abgelehnt');
   }
-  if (data.type === 'accept-draw' && peer === (game.host ? game.peer : game.hostPeer)) finish('draw','Remis',true);
+  if (data.type === 'accept-draw' && peer === (game.host ? game.peer : game.hostPeer)) finish('draw','Draw',true);
   if (data.type === 'finish' && peer === (game.host ? game.peer : game.hostPeer)) finish(data.winner,data.reason,true);
   if (data.type === 'rematch' && !game.live && mode === 'online' && peer === (game.host ? game.peer : game.hostPeer)) {
-    if (confirm('Revanche mit vertauschten Farben spielen?')) {
+    if (confirm('Play a rematch with swapped colors?')) {
       if (game.host) startRematch();
       else online.send({type:'accept-rematch'});
     }
@@ -282,9 +285,9 @@ const handlers = {
     try {if (online.room) online.rtt = await online.room.ping(peer);} catch {}
   },
   leave: peer => {
-    if (peer === game?.peer || peer === game?.hostPeer) status('Verbindung unterbrochen. Die Partie bleibt lokal gespeichert.');
+    if (peer === game?.peer || peer === game?.hostPeer) status('Connection lost. The game is saved locally.');
   },
-  error: msg => status('Verbindung: '+msg)
+  error: msg => status('Connection: '+msg)
 };
 async function connect(code) {
   await online.join(code,handlers);
@@ -300,51 +303,112 @@ $('create').onclick = async () => {
   try {
     for (let attempt=0;attempt<5;attempt++) {
       game.code = newCode(); game.collision = false; await connect(game.code); panel(true);
-      status('Warte auf Gegner …');
+      status('Waiting for opponent …');
       await new Promise(resolve => setTimeout(resolve,3500));
       if (!game.collision) break;
       if (attempt === 4) throw new Error('Kein freier Code gefunden.');
     }
     save();
-  } catch (e) {status('Verbindung fehlgeschlagen: '+e.message);}
+  } catch (e) {status('Connection failed: '+e.message);}
+};
+let search = null;
+const findButton = document.createElement('button');
+findButton.id = 'find';
+findButton.className = 'primary';
+findButton.textContent = 'Find opponent';
+$('online-options').prepend(findButton);
+function stopSearch() {
+  if (!search) return;
+  const current = search;
+  search = null;
+  clearInterval(current.timer);
+  current.lobby.leave();
+  findButton.textContent = 'Find opponent';
+}
+findButton.onclick = async () => {
+  if (search) { stopSearch(); status('Search cancelled.'); return; }
+  await reset();
+  const time = timeSetting();
+  const current = search = { lobby:new Online(), peers:new Set(), partner:null, since:0, self:null };
+  const lock = peer => {current.partner = peer; current.since = performance.now();};
+  findButton.textContent = 'Cancel search';
+  status('Searching for an opponent … ('+time.base/60000+'+'+time.inc/1000+')');
+  try {
+    current.self = await current.lobby.join('suche-'+time.base+'-'+time.inc, {
+      join: peer => current.peers.add(peer),
+      leave: peer => {current.peers.delete(peer); if (current.partner === peer) current.partner = null;},
+      error: msg => status('Connection: '+msg),
+      message: async (data,peer) => {
+        if (search !== current) return;
+        if (data?.type === 'offer') {
+          const free = !current.partner && peer < current.self;
+          if (free) lock(peer);
+          current.lobby.send({type:free?'accept':'busy'},peer);
+          return;
+        }
+        if (peer !== current.partner) return;
+        if (data?.type === 'busy') current.partner = null;
+        if (data?.type === 'accept' && current.self < peer) {
+          search = null; clearInterval(current.timer); findButton.textContent = 'Find opponent';
+          await $('create').onclick();
+          if (game?.host && game.code) await current.lobby.send({type:'start',code:game.code},peer);
+          setTimeout(() => current.lobby.leave(),3000);
+        }
+        if (data?.type === 'start' && peer < current.self) {
+          stopSearch(); await joinCode(String(data.code));
+        }
+      }
+    });
+    if (search !== current) {current.lobby.leave(); return;}
+    current.timer = setInterval(() => {
+      if (current.partner && performance.now()-current.since > 12000) current.partner = null;
+      if (current.partner) return;
+      const candidates = [...current.peers].filter(peer => peer > current.self);
+      if (!candidates.length) return;
+      const peer = candidates[Math.floor(Math.random()*candidates.length)];
+      lock(peer); current.lobby.send({type:'offer'},peer);
+    },1500);
+  } catch (error) {
+    stopSearch(); status('Search failed: '+error.message);
+  }
 };
 async function joinCode(code) {
-  if (!/^\d{4}$/.test(code)) {status('Bitte vier Ziffern eingeben.'); return;}
+  if (!/^\d{4}$/.test(code)) {status('Enter four digits.'); return;}
   await reset();
   fresh('w',{base:600000,inc:0},'online');
   game.code = code; game.live = false;
-  status('Suche Partie …');
+  status('Looking for game …');
   try {
     await connect(code); panel(true);
     const current = game;
     setTimeout(() => {
-      if (game === current && !game.live && !game.result) status('Keine Partie gefunden. Code prüfen oder später erneut versuchen.');
+      if (game === current && !game.live && !game.result) status('No game found. Check the code or try again later.');
     },12000);
-  } catch (e) {status('Verbindung fehlgeschlagen: '+e.message);}
+  } catch (e) {status('Connection failed: '+e.message);}
 }
 $('join-form').onsubmit = e => {e.preventDefault(); joinCode($('code').value);};
 $('copy').onclick = async () => {
   if (!game?.code) return;
   if (location.protocol === 'file:') {
-    try {await navigator.clipboard.writeText(game.code); status('Code kopiert. Für einen Einladungslink die Website online stellen.');}
-    catch {prompt('Partiecode',game.code);}
+    try {await navigator.clipboard.writeText(game.code); status('Code copied. Publish the site to create an invitation link.');}
+    catch {prompt('Game code',game.code);}
     return;
   }
   const url = new URL(location.href); url.search = ''; url.hash = 'room='+game.code;
-  try {await navigator.clipboard.writeText(url.href); status('Einladungslink kopiert.');}
-  catch {prompt('Einladungslink',url.href);}
+  try {await navigator.clipboard.writeText(url.href); status('Invitation link copied.');}
+  catch {prompt('Invitation link',url.href);}
 };
 $('draw').onclick = () => {
-  if (mode === 'online') {online.send({type:'draw'}); status('Remis angeboten.');}
-  else if (game?.live && confirm('Remis vereinbaren?')) finish('draw','Remis');
+  if (mode === 'online') {online.send({type:'draw'}); status('Draw angeboten.');}
+  else if (game?.live && confirm('Draw vereinbaren?')) finish('draw','Draw');
 };
 $('resign').onclick = () => {
-  if (game?.live && confirm('Partie aufgeben?')) finish(game.side === 'w' ? 'b':'w','Aufgabe');
+  if (game?.live && confirm('Resign?')) finish(game.side === 'w' ? 'b':'w','Resignation');
 };
 $('rematch').onclick = () => {
   if (mode === 'online' && game?.peer) {online.send({type:'rematch'}); status('Revanche angeboten.');}
   else if (mode === 'computer') $('computer').click();
-  else status('Keine Verbindung zum Gegner.');
+  else status('No connection to the opponent.');
 };
 function toolsPanel(html) {
   $('tools-panel').hidden = false; $('tools-panel').innerHTML = html;
@@ -355,7 +419,7 @@ async function nextPuzzle() {
   const difficulty = +($('p-rating')?.value || 0);
   const pool = puzzles.filter(p => (theme === 'all' || p.themes.includes(theme)) &&
     (!difficulty || Math.abs(p.rating-user.tactics) <= difficulty));
-  if (!pool.length) {status('Keine Aufgaben für diesen Filter.'); return;}
+  if (!pool.length) {status('No puzzles found for this filter.'); return;}
   puzzle = pool[puzzleIndex++ % pool.length]; solveIndex = 1;
   board.chess.load(puzzle.fen);
   const first = puzzle.moves[0];
@@ -364,7 +428,7 @@ async function nextPuzzle() {
   game = {side,initialFen:fen,moves:[],clocks:{w:0,b:0},live:true};
   mode = 'puzzle'; viewing = null; started = performance.now();
   panel(true); render();
-  status('Finde die Lösung · Wertung '+user.tactics+' · Aufgabe '+puzzle.id);
+  status('Find the solution · Rating '+user.tactics+' · Puzzle '+puzzle.id);
   $('tools-panel').hidden = false;
 }
 function puzzleMove(from,to) {
@@ -372,7 +436,7 @@ function puzzleMove(from,to) {
   const m = board.move(from,to,expected?.[4] || 'q');
   if (!m) {board.sync(); return;}
   if (actual.slice(0,4) !== expected?.slice(0,4) && !board.chess.isCheckmate()) {
-    board.chess.undo(); board.sync(); status('Dieser Zug löst die Aufgabe noch nicht.');
+    board.chess.undo(); board.sync(); status('That move does not solve the puzzle yet.');
     if (!game.failed) {game.failed = true; ratePuzzle(0);}
     return;
   }
@@ -382,10 +446,10 @@ function puzzleMove(from,to) {
     const r = board.move(reply.slice(0,2),reply.slice(2,4),reply[4] || 'q');
     if (r) game.moves.push({from:r.from,to:r.to,promotion:r.promotion || 'q'});
   }
-  sound(!!m.captured); render();
+  sound(m.captured ? 'capture' : 'move'); render();
   if (solveIndex >= puzzle.moves.length) {
     game.live = false; if (!game.failed) ratePuzzle(1);
-    status('Aufgabe gelöst · Wertung '+user.tactics); board.allowed = false; board.sync();
+    status('Puzzle solved · Rating '+user.tactics); board.allowed = false; board.sync();
   }
 }
 function ratePuzzle(score) {
@@ -394,12 +458,12 @@ function ratePuzzle(score) {
 $('puzzle').onclick = async () => {
   await reset();
   try {
-    toolsPanel('<h2>Taktik</h2><label>Thema<select id="p-theme"></select></label><label>Schwierigkeit<select id="p-rating"><option value="0">Alle</option><option value="200">Nahe meiner Wertung</option><option value="500">Breit</option></select></label><div class="row"><button id="hint">Hinweis</button><button id="solution">Lösung</button><button id="next-p">Nächste Aufgabe</button></div>');
+    toolsPanel('<h2>Puzzles</h2><label>Theme<select id="p-theme"></select></label><label>Difficulty<select id="p-rating"><option value="0">All</option><option value="200">Near my rating</option><option value="500">Wide range</option></select></label><div class="row"><button id="hint">Hint</button><button id="solution">Solution</button><button id="next-p">Next puzzle</button></div>');
     puzzles = await loadPuzzles();
     const themes = [...new Set(puzzles.flatMap(p => p.themes))].sort();
-    for (const t of ['all',...themes]) $('p-theme').add(new Option(t === 'all' ? 'Alle':t,t));
+    for (const t of ['all',...themes]) $('p-theme').add(new Option(t === 'all' ? 'All':t,t));
     $('hint').onclick = () => {
-      const m = puzzle?.moves[solveIndex]; if (m) {board.ground.setShapes([{orig:m.slice(0,2),dest:m.slice(2,4),brush:'green'}]); status('Hinweis auf dem Brett.');}
+      const m = puzzle?.moves[solveIndex]; if (m) {board.ground.setShapes([{orig:m.slice(0,2),dest:m.slice(2,4),brush:'green'}]); status('Hint auf dem Brett.');}
     };
     $('solution').onclick = () => {
       if (!puzzle) return;
@@ -409,7 +473,7 @@ $('puzzle').onclick = async () => {
         if (!m) break;
         game.moves.push({from:m.from,to:m.to,promotion:m.promotion || 'q'});
       }
-      game.live = false; render(); status('Lösung angezeigt.');
+      game.live = false; render(); status('Solution angezeigt.');
     };
     $('next-p').onclick = nextPuzzle;
     await nextPuzzle();
@@ -422,11 +486,11 @@ function pgnText() {
 }
 function analysisStart(c = new Chess()) {
   const verbose = c.history({verbose:true});
-  const initialFen = verbose[0]?.before || c.fen();
+  const initialFen = verbose.length ? verbose[0].before : c.fen();
   game = {side:'both',initialFen,moves:verbose.map(m => ({from:m.from,to:m.to,promotion:m.promotion || 'q'})),
     clocks:{w:0,b:0},live:false};
   mode = 'analysis'; viewing = null; board.load(game.moves,initialFen); panel(true); render();
-  status('Analyse'); $('tools-panel').hidden = false;
+  status('Analysis'); $('tools-panel').hidden = false;
 }
 function scoreWhite(result,turn) {return (result.score || 0) * (turn === 'w' ? 1 : -1);}
 function drawGraph(scores) {
@@ -442,7 +506,7 @@ function drawGraph(scores) {
 async function analyze() {
   const run = ++analysisRun, current = game;
   const c = new Chess(current.initialFen), scores = [], results = [];
-  $('eval-list').replaceChildren(); status('Analyse läuft …');
+  $('eval-list').replaceChildren(); status('Analysis in progress …');
   try {
     for (let i=0;i<=current.moves.length;i++) {
       if (run !== analysisRun || game !== current) return;
@@ -453,8 +517,8 @@ async function analyze() {
     drawGraph(scores);
     const white = scores.at(-1), pct = 100/(1+Math.exp(-.003682*white));
     $('eval-bar').style.background = 'linear-gradient(to right,#eee '+pct+'%,#333 '+pct+'%)';
-    $('eval-score').textContent = (white/100).toFixed(2)+' · '+pct.toFixed(0)+' % für Weiß';
-    $('best-line').textContent = 'Beste Linie (UCI) · '+(results.at(-1).pv || []).join(' ');
+    $('eval-score').textContent = (white/100).toFixed(2)+' · '+pct.toFixed(0)+' % für White';
+    $('best-line').textContent = 'Best line (UCI) · '+(results.at(-1).pv || []).join(' ');
     const history = c.history({verbose:true});
     const openings = [
       'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7',
@@ -480,23 +544,38 @@ async function analyze() {
       accuracy += Math.max(0,100-100*Math.max(0,1/(1+Math.exp(-.003682*before))-1/(1+Math.exp(-.003682*after))));
       const line = document.createElement('div'); line.textContent = (i+1)+'. '+m.san+' · '+label; $('eval-list').append(line);
     });
-    $('accuracy').textContent = 'Genauigkeit · '+(accuracy/Math.max(1,history.length)).toFixed(1)+' %';
-    status('Analyse abgeschlossen');
-  } catch (e) {status('Analyse fehlgeschlagen: '+e.message);}
+    $('accuracy').textContent = 'Accuracy · '+(accuracy/Math.max(1,history.length)).toFixed(1)+' %';
+    status('Analysis complete');
+  } catch (e) {status('Analysis failed: '+e.message);}
 }
 $('analysis').onclick = async () => {
   await reset(); analysisStart();
-  toolsPanel('<h2>Analyse</h2><label>PGN<textarea id="pgn"></textarea></label><div class="row"><button id="pgn-in">Importieren</button><button id="pgn-out">Exportieren</button></div><button id="run-analysis">Stellung und Partie analysieren</button><div id="eval-bar" class="bar"></div><p id="eval-score"></p><canvas id="graph" width="400" height="100" style="width:100%"></canvas><p id="best-line"></p><p id="accuracy"></p><div id="eval-list"></div>');
-  $('pgn-in').onclick = () => {
-    try {const c = new Chess(); c.loadPgn($('pgn').value); analysisStart(c); status('PGN importiert.');}
-    catch {status('PGN konnte nicht gelesen werden.');}
+  toolsPanel('<h2>Analysis</h2><label>PGN<textarea id="pgn"></textarea></label><div class="row"><button id="pgn-in">Import</button><button id="pgn-out">Export</button></div><button id="run-analysis">Analyze position and game</button><div id="eval-bar" class="bar"></div><p id="eval-score"></p><canvas id="graph" width="400" height="100" style="width:100%"></canvas><p id="best-line"></p><p id="accuracy"></p><div id="eval-list"></div>');
+  $('pgn-in').onclick = async () => {
+    try {const c = new Chess(); c.loadPgn($('pgn').value); analysisStart(c); status('PGN imported.'); await analyze();}
+    catch {status('Could not read PGN.');}
   };
   $('pgn-out').onclick = () => {$('pgn').value = pgnText(); $('pgn').select();};
   $('run-analysis').onclick = analyze;
+  await analyze();
 };
-$('review').onclick = async () => {
+$('download-pgn').onclick = () => {
+  if (!game || game.live) return;
+  try {
+    const c = new Chess(game.initialFen);
+    for (const move of game.moves) c.move(move);
+    const result = game.result === 'draw' ? '1/2-1/2' : game.result === 'w' ? '1-0' : game.result === 'b' ? '0-1' : '*';
+    const date = new Date().toISOString().slice(0,10).replaceAll('-','.');
+    c.header('Event','Blundr','Site','Blundr','Date',date,'Result',result);
+    if (game.base) c.header('TimeControl',Math.round(game.base/1000)+'+'+Math.round(game.inc/1000));
+    if (game.initialFen && game.initialFen !== new Chess().fen()) c.header('SetUp','1','FEN',game.initialFen);
+    const url = URL.createObjectURL(new Blob([c.pgn()+'\n'],{type:'application/x-chess-pgn'}));
+    const a = document.createElement('a'); a.href = url; a.download = 'Blundr-'+date+'.pgn'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  } catch (e) { status('PGN konnte nicht erstellt werden: '+e.message); }
+};$('review').onclick = async () => {
   if (!game || mode === 'spectator' || mode === 'puzzle') {
-    status('Für diese Ansicht ist keine Analyse verfügbar.'); return;
+    status('Analysis is unavailable for this view.'); return;
   }
   const c = new Chess(game.initialFen);
   for (const m of game.moves) c.move(m);
@@ -514,27 +593,27 @@ $('theme').onclick = () => {
 $('profile').onclick = () => {
   const box = $('dialog-content');
   box.replaceChildren();
-  const heading = document.createElement('h2'); heading.textContent = 'Profil · '+user.name; box.append(heading);
+  const heading = document.createElement('h2'); heading.textContent = 'Profile · '+user.name; box.append(heading);
   const ratings = document.createElement('p');
-  ratings.textContent = ['Bullet','Blitz','Rapid','Klassisch'].map(c => c+' '+rating(c).elo).join(' · ');
+  ratings.textContent = ['Bullet','Blitz','Rapid','Classical'].map(c => c+' '+rating(c).elo).join(' · ');
   box.append(ratings);
-  const historyList = document.createElement('p'); historyList.textContent = user.history.length+' gespeicherte Partien'; box.append(historyList);
+  const historyList = document.createElement('p'); historyList.textContent = user.history.length+' saved games'; box.append(historyList);
   const historyDetails = document.createElement('details');
-  const summary = document.createElement('summary'); summary.textContent = 'Partiehistorie'; historyDetails.append(summary);
+  const summary = document.createElement('summary'); summary.textContent = 'Game history'; historyDetails.append(summary);
   for (const h of [...user.history].reverse()) {
     const item = document.createElement('p');
-    item.textContent = new Date(h.date).toLocaleDateString('de-DE')+' · '+h.category+' · '+(h.result === 'draw' ? 'Remis':h.result === h.side ? 'Sieg':'Niederlage')+' · '+h.elo;
+    item.textContent = new Date(h.date).toLocaleDateString('en-US')+' · '+h.category+' · '+(h.result === 'draw' ? 'Draw':h.result === h.side ? 'Win':'Loss')+' · '+h.elo;
     historyDetails.append(item);
   }
   box.append(historyDetails);
   const name = document.createElement('input'); name.value = user.name; name.maxLength = 30; box.append(name);
-  const rename = document.createElement('button'); rename.type = 'button'; rename.textContent = 'Name speichern';
-  rename.onclick = () => {if (name.value.trim()) {user.name = name.value.trim(); write('profile',user); heading.textContent = 'Profil · '+user.name;}};
+  const rename = document.createElement('button'); rename.type = 'button'; rename.textContent = 'Save name';
+  rename.onclick = () => {if (name.value.trim()) {user.name = name.value.trim(); write('profile',user); heading.textContent = 'Profile · '+user.name;}};
   box.append(rename);
-  const exp = document.createElement('button'); exp.type = 'button'; exp.textContent = 'Profil exportieren';
+  const exp = document.createElement('button'); exp.type = 'button'; exp.textContent = 'Export profile';
   exp.onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(user,null,2)],{type:'application/json'}));
-    const a = document.createElement('a'); a.href = url; a.download = 'chill ichess-profil.json'.replace(' ',''); a.click();
+    const a = document.createElement('a'); a.href = url; a.download = 'blundr-profile.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url),1000);
   };
   const imp = document.createElement('input'); imp.type = 'file'; imp.accept = '.json,application/json';
@@ -542,10 +621,10 @@ $('profile').onclick = () => {
     try {
       const p = JSON.parse(await imp.files[0].text());
       if (typeof p.id !== 'string' || typeof p.name !== 'string' || !p.ratings || !Array.isArray(p.history)) throw Error();
-      if (!confirm('Aktuelles Profil ersetzen?')) return;
+      if (!confirm('Replace current profile?')) return;
       user = p; user.tactics ||= 1200; await write('profile',user);
-      $('dialog').close(); status('Profil importiert.');
-    } catch {status('Profil konnte nicht importiert werden.');}
+      $('dialog').close(); status('Profile imported.');
+    } catch {status('Could not import profile.');}
   };
   box.append(exp,imp); $('dialog').showModal();
 };
@@ -557,9 +636,9 @@ async function restore() {
   game = saved; mode = saved.side === 'both' ? 'spectator':'online';
   try {
     board.load(game.moves,game.initialFen); started = performance.now(); panel(true); render();
-    status('Gespeicherte Partie · Verbindung wird wiederhergestellt …');
+    status('Saved game · reconnecting …');
     await connect(game.code); save();
-  } catch (e) {status('Wiederverbindung fehlgeschlagen: '+e.message);}
+  } catch (e) {status('Reconnection failed: '+e.message);}
 }
 window.addEventListener('pagehide', () => {
   if (game?.code && game.live && viewing === null && !game.waiting) {
@@ -572,6 +651,6 @@ await restore();
 boot().catch(error => {
   console.error(error);
   const status = document.getElementById('status');
-  status.textContent = 'Start fehlgeschlagen. Bitte die gesamte ZIP-Datei entpacken und die Seite erneut öffnen.';
+  status.textContent = 'Startup failed. Please extract the entire ZIP file and reload the page.';
   status.classList.add('error');
 });
