@@ -1,4 +1,4 @@
-const CACHE = 'blundr-shell-v2';
+const CACHE = 'blundr-shell-v3';
 const CORE = [
   './', './index.html', './style.css', './app.js', './config.js',
   './manifest.webmanifest', './pwa.js', './licenses.html',
