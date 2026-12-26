@@ -19656,12 +19656,12 @@ ${candidateLine}`;
       if (config.turnServers.length) settings.turnConfig = config.turnServers;
       this.room = joinRoom2(settings, code);
       this.action = this.room.makeAction("game");
-      this.action.onMessage((data, ctx) => handlers.message(data, ctx.userId));
-      this.room.onUserJoin(({ userId }) => handlers.join(userId));
-      this.room.onUserLeave(({ userId }) => handlers.leave(userId));
+      this.action.onMessage((data, ctx) => handlers.message(data, ctx.peerId));
+      this.room.onPeerJoin(({ peerId }) => handlers.join(peerId));
+      this.room.onPeerLeave(({ peerId }) => handlers.leave(peerId));
       this.room.onError((err) => handlers.error(err.message || "Connection failed."));
       this.self = await this.room.getSelf();
-      return this.self.userId;
+      return this.self.peerId;
     }
     send(data, target) {
       return this.action?.send(data, target ? { target } : void 0).catch(() => {
@@ -20016,31 +20016,15 @@ ${candidateLine}`;
       started = performance.now();
       board.chess.reset();
       panel(true);
-      render4();
+      render4(); sound('start');
     }
-    function sound(name) {
+    function sound(kind) {
       try {
-        const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
-        if (!Audio) return;
-        const context = sound.context ||= new Audio();
-        if (context.state === "suspended") context.resume().catch(() => {});
-        const patterns = {
-          move: [[510, 0, 0.065, 0.035]],
-          capture: [[250, 0, 0.08, 0.045], [390, 0.045, 0.05, 0.018]],
-          castle: [[390, 0, 0.07, 0.026], [520, 0.075, 0.07, 0.026]],
-          end: [[440, 0, 0.11, 0.025], [590, 0.12, 0.12, 0.025], [740, 0.25, 0.18, 0.025]]
-        }[name] || [[510, 0, 0.065, 0.035]];
-        const start = context.currentTime + 0.004;
-        for (const [frequency, offset, duration, volume] of patterns) {
-          const oscillator = context.createOscillator(), gain = context.createGain();
-          oscillator.type = "triangle";
-          oscillator.frequency.setValueAtTime(frequency, start + offset);
-          gain.gain.setValueAtTime(0.0001, start + offset);
-          gain.gain.exponentialRampToValueAtTime(volume, start + offset + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + duration);
-          oscillator.connect(gain); gain.connect(context.destination);
-          oscillator.start(start + offset); oscillator.stop(start + offset + duration + 0.01);
-        }
+        const name = kind === 'start' ? 'game_start' : kind === 'end' ? 'game_end' : 'chess_move';
+        const clips = sound.clips ||= {};
+        const clip = clips[name] ||= new Audio('assets/sounds/' + name + '.wav');
+        clip.currentTime = 0;
+        clip.play().catch(() => {});
       } catch {}
     }
     function commit(move3, remote = false, remoteClock = null) {
@@ -20199,7 +20183,7 @@ ${candidateLine}`;
     function receive(data, peer) {
       if (!game?.code || !data || typeof data.type !== "string") return;
       if (data.type === "hello") {
-        if (game.host && data.host && peer !== online.self?.userId) {
+        if (game.host && data.host && peer !== online.self?.peerId) {
           game.collision = true;
           status("This code is already in use. Please create a new game.");
           return;

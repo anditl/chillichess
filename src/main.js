@@ -88,30 +88,18 @@ function save() {
 function fresh(side, time, kind) {
   board.flipped = false; board.arrows = [];
   game = {side, ...time, clocks:{w:time.base,b:time.base}, moves:[], live:true, kind, players:{}, result:null};
-  mode = kind; viewing = null; started = performance.now(); board.chess.reset(); panel(true); render();
+  mode = kind; viewing = null; started = performance.now(); board.chess.reset(); panel(true); render(); sound('start');
 }
 function sound(kind) {
-  try {
-    const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (!Audio) return;
-    const ctx = sound.ctx ||= new Audio();
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    const name = typeof kind === 'boolean' ? kind ? 'capture' : 'move' : kind;
-    const patterns = {
-      move: [[510,0,.065,.035]], capture: [[250,0,.08,.045],[390,.045,.05,.018]],
-      castle: [[390,0,.07,.026],[520,.075,.07,.026]], end: [[440,0,.11,.025],[590,.12,.12,.025],[740,.25,.18,.025]]
-    }[name] || [[510,0,.065,.035]];
-    const start = ctx.currentTime + .004;
-    for (const [frequency,offset,duration,volume] of patterns) {
-      const oscillator = ctx.createOscillator(), gain = ctx.createGain();
-      oscillator.type = 'triangle'; oscillator.frequency.setValueAtTime(frequency,start+offset);
-      gain.gain.setValueAtTime(.0001,start+offset); gain.gain.exponentialRampToValueAtTime(volume,start+offset+.012);
-      gain.gain.exponentialRampToValueAtTime(.0001,start+offset+duration);
-      oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(start+offset); oscillator.stop(start+offset+duration+.01);
+      try {
+        const name = kind === 'start' ? 'game_start' : kind === 'end' ? 'game_end' : 'chess_move';
+        const clips = sound.clips ||= {};
+        const clip = clips[name] ||= new Audio('assets/sounds/' + name + '.wav');
+        clip.currentTime = 0;
+        clip.play().catch(() => {});
+      } catch {}
     }
-  } catch {}
-}
-function commit(move, remote=false, remoteClock=null) {
+    function commit(move, remote=false, remoteClock=null) {
   const side = move.color;
   if (remoteClock) game.clocks = remoteClock;
   else {
@@ -166,7 +154,7 @@ async function computerMove() {
 }
 function finish(winner, reason, remote=false) {
   if (!game?.live) return;
-  game.live = false; game.result = winner; sound('end'); sound('end');
+  game.live = false; game.result = winner; sound('end');
   if (!remote && game.code) online.send({type:'finish',winner,reason});
   status(reason+' · '+(winner === 'draw' ? 'Draw' : winner === 'w' ? 'White wins':'Black wins'));
   if (mode === 'online' && game.opponent && !game.rated) {
@@ -215,7 +203,7 @@ function snapshot(target) {
 function receive(data, peer) {
   if (!game?.code || !data || typeof data.type !== 'string') return;
   if (data.type === 'hello') {
-    if (game.host && data.host && peer !== online.self?.userId) {
+    if (game.host && data.host && peer !== online.self?.peerId) {
       game.collision = true;
       status('This code is already in use. Please create a new game.');
       return;

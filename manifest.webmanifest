@@ -1,8 +1,8 @@
 {
   "id": "./",
   "name": "Blundr",
-  "short_name": "Blundr",
-  "description": "Play chess, practice tactics, and analyze games.",
+  "short_name": "blundr",
+  "description": "Schach spielen, Taktik trainieren und Partien analysieren.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

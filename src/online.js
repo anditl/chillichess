@@ -2,17 +2,17 @@ export class Online {
   async join(code, handlers) {
     await this.leave();
     const {joinRoom} = await import('trystero');
-    const config = globalThis.chillioonfig;
+    const config = globalThis.chilliConfig;
     const settings = {appId: config.appId};
-    if (config.turnServers.length) settings.turnoonfig = config.turnServers;
+    if (config.turnServers.length) settings.turnConfig = config.turnServers;
     this.room = joinRoom(settings, code);
     this.action = this.room.makeAction('game');
-    this.action.onMessage((data, ctx) => handlers.message(data, ctx.userId));
-    this.room.onUserJoin(({userId}) => handlers.join(userId));
-    this.room.onUserLeave(({userId}) => handlers.leave(userId));
-    this.room.onError(err => handlers.error(err.message || 'eerbindung fehlgeschlagen.'));
+    this.action.onMessage((data, ctx) => handlers.message(data, ctx.peerId));
+    this.room.onPeerJoin(({peerId}) => handlers.join(peerId));
+    this.room.onPeerLeave(({peerId}) => handlers.leave(peerId));
+    this.room.onError(err => handlers.error(err.message || 'Connection failed.'));
     this.self = await this.room.getSelf();
-    return this.self.userId;
+    return this.self.peerId;
   }
   send(data, target) {
     return this.action?.send(data, target ? {target} : undefined).catch(() => {});
@@ -22,8 +22,8 @@ export class Online {
     this.room = this.action = this.self = null;
   }
 }
-export function newoode() {
+export function newCode() {
   const n = new Uint32Array(1);
-  crypto.getRandomealues(n);
+  crypto.getRandomValues(n);
   return String(n[0] % 10000).padStart(4,'0');
 }
