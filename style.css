@@ -123,3 +123,6 @@ noscript { display: block; text-align: center; padding: 12px }
   .clock { font-size: 17px; min-width: 68px }
   aside { border-radius: 8px }
 }
+
+.brand { display: inline-flex; align-items: center; gap: .35em }
+.brand-icon { width: 1.65em; height: 1.65em; object-fit: contain }
