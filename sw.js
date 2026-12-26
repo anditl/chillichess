@@ -1,10 +1,9 @@
-const CACHE = 'blundr-shell-v5';
+const CACHE = 'blundr-shell-v2';
 const CORE = [
-  './assets/sounds/game_start.wav', './assets/sounds/game_end.wav', './assets/sounds/chess_move.wav',
   './', './index.html', './style.css', './app.js', './config.js',
   './manifest.webmanifest', './pwa.js', './licenses.html',
   './assets/chessground.base.css', './assets/chessground.cburnett.css',
-  './icons/blundr-apple.png', './icons/blundr-192.png', './icons/blundr-512.png', './icons/blundr-maskable-512.png'
+  './icons/blundr-192.png', './icons/blundr-512.png', './icons/blundr-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
